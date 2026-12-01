@@ -39,6 +39,9 @@
     { "group": "company", "label": "Доставка", "href": "/dostavka", "note": "", "order": 4 },
     { "group": "company", "label": "Вопросы и ответы", "href": "/#faq", "note": "", "order": 5 },
     { "group": "company", "label": "Контакты", "href": "/contacts", "note": "", "order": 6 },
+    { "group": "company", "label": "Документы", "href": "/dokumenty", "note": "Реквизиты, договоры, сертификаты", "order": 7 },
+    { "group": "company", "label": "Техническое обслуживание", "href": "/tekhnicheskoe-obsluzhivanie", "note": "Регламент ТО и подмена", "order": 8 },
+    { "group": "company", "label": "Гарантии", "href": "/garantii", "note": "Аренда, продажа, сервис", "order": 9 },
 
     { "group": "footer-services", "label": "Дизельные генераторы", "href": "/arendageneratorov", "note": "", "order": 1 },
     { "group": "footer-services", "label": "Мобильные станции (ПЭС)", "href": "/mobilnyegeneratory", "note": "", "order": 2 },
@@ -53,7 +56,10 @@
     { "group": "footer-company", "label": "Доставка", "href": "/dostavka", "note": "", "order": 3 },
     { "group": "footer-company", "label": "Полезные статьи", "href": "/poleznoe", "note": "", "order": 4 },
     { "group": "footer-company", "label": "Контакты", "href": "/contacts", "note": "", "order": 5 },
-    { "group": "footer-company", "label": "Вопросы и ответы", "href": "/#faq", "note": "", "order": 6 }
+    { "group": "footer-company", "label": "Вопросы и ответы", "href": "/#faq", "note": "", "order": 6 },
+    { "group": "footer-company", "label": "Документы", "href": "/dokumenty", "note": "", "order": 7 },
+    { "group": "footer-company", "label": "Техническое обслуживание", "href": "/tekhnicheskoe-obsluzhivanie", "note": "", "order": 8 },
+    { "group": "footer-company", "label": "Гарантии", "href": "/garantii", "note": "", "order": 9 }
   ],
 
   "blocks": [
@@ -625,7 +631,10 @@
           "arendamanipulatora": "Манипуляторы 3–9 тонн",
           "stroitelyam": "питание стройплощадки, техника 8–800 кВт",
           "ritejleram": "резервное питание магазинов и складов",
-          "meropriyatiyam": "ПЭС и генераторы под ключ"
+          "meropriyatiyam": "ПЭС и генераторы под ключ",
+          "dokumenty": "Реквизиты, договоры и сертификаты",
+          "tekhnicheskoe-obsluzhivanie": "Регламент ТО, подмена и поддержка 24/7",
+          "garantii": "Гарантии на аренду и продажу техники"
         }
       }
     }
