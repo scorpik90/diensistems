@@ -7,18 +7,35 @@
 
   "menu": [
     { "group": "header", "label": "Генераторы", "href": "/arendageneratorov", "note": "", "order": 1 },
-    { "group": "header", "label": "Цены", "href": "/tsenyinaarendu", "note": "", "order": 2 },
-    { "group": "header", "label": "Объекты", "href": "/nashiobekty", "note": "", "order": 3 },
-    { "group": "header", "label": "Полезное", "href": "/poleznoe", "note": "", "order": 4 },
-    { "group": "header", "label": "Контакты", "href": "/contacts", "note": "", "order": 5 },
+    { "group": "header", "label": "Компрессоры", "href": "/arendakompressorov", "note": "", "order": 2 },
+    { "group": "header", "label": "Манипуляторы", "href": "/arendamanipulatora", "note": "", "order": 3 },
+    { "group": "header", "label": "Цены", "href": "/tsenyinaarendu", "note": "", "order": 4 },
+    { "group": "header", "label": "Компания", "href": "/nashiobekty", "note": "", "order": 5 },
 
-    { "group": "tech", "label": "Мобильные станции (ПЭС)", "href": "/mobilnyegeneratory", "note": "Передвижные электростанции 8–400 кВт", "order": 1 },
-    { "group": "tech", "label": "Компрессоры", "href": "/arendakompressorov", "note": "Винтовые, 5–17 м³/мин", "order": 2 },
-    { "group": "tech", "label": "Компрессоры на смену", "href": "/kompressornasmeny", "note": "Посменная аренда под молоток и бетонолом", "order": 3 },
-    { "group": "tech", "label": "Краны-манипуляторы", "href": "/arendamanipulatora", "note": "3–9 тонн, с оператором", "order": 4 },
-    { "group": "tech", "label": "Доп. оборудование", "href": "/dopoborudovanie", "note": "Шумозащитное ограждение", "order": 5 },
-    { "group": "tech", "label": "Доставка", "href": "/dostavka", "note": "Своими манипуляторами от 7 000 ₽", "order": 6 },
-    { "group": "tech", "label": "Топливо", "href": "/prodazhatopliva", "note": "Дизельное топливо с доставкой", "order": 7 },
+    { "group": "gen", "label": "Дизельные генераторы", "href": "/arendageneratorov", "note": "5–800 кВт, стационарные и в контейнере", "order": 1 },
+    { "group": "gen", "label": "Мобильные станции (ПЭС)", "href": "/mobilnyegeneratory", "note": "8–400 кВт, на шасси", "order": 2 },
+    { "group": "gen", "label": "До 50 кВт", "href": "/arendageneratorov?range=small#catalog", "note": "Бытовка, магазин, офис", "order": 3 },
+    { "group": "gen", "label": "60–200 кВт", "href": "/arendageneratorov?range=mid#catalog", "note": "Стройплощадка, производство", "order": 4 },
+    { "group": "gen", "label": "250–800 кВт", "href": "/arendageneratorov?range=big#catalog", "note": "Заводы, ЦОД, посёлки", "order": 5 },
+    { "group": "gen", "label": "Доп. оборудование", "href": "/dopoborudovanie", "note": "Шумозащита, кабели, ёмкости", "order": 6 },
+    { "group": "gen", "label": "Топливо", "href": "/prodazhatopliva", "note": "Дизельное топливо с доставкой", "order": 7 },
+    { "group": "gen", "label": "Доставка", "href": "/dostavka", "note": "Своими манипуляторами от 7 000 ₽", "order": 8 },
+
+    { "group": "comp", "label": "Все компрессоры", "href": "/arendakompressorov", "note": "Винтовые, 5–17 м³/мин", "order": 1 },
+    { "group": "comp", "label": "Компрессоры на смену", "href": "/kompressornasmeny", "note": "Под молоток и бетонолом", "order": 2 },
+    { "group": "comp", "label": "Доп. оборудование", "href": "/dopoborudovanie", "note": "Подключение и обвязка", "order": 3 },
+    { "group": "comp", "label": "Доставка", "href": "/dostavka", "note": "До объекта и обратно", "order": 4 },
+
+    { "group": "manip", "label": "Краны-манипуляторы", "href": "/arendamanipulatora", "note": "3–9 тонн, с оператором", "order": 1 },
+    { "group": "manip", "label": "Доставка манипулятором", "href": "/dostavka", "note": "Перевозка техники и грузов", "order": 2 },
+    { "group": "manip", "label": "Наши объекты", "href": "/nashiobekty", "note": "Примеры выполненных работ", "order": 3 },
+
+    { "group": "company", "label": "Наши объекты", "href": "/nashiobekty", "note": "", "order": 1 },
+    { "group": "company", "label": "Полезные статьи", "href": "/poleznoe", "note": "", "order": 2 },
+    { "group": "company", "label": "Прайс-лист", "href": "/tsenyinaarendu", "note": "", "order": 3 },
+    { "group": "company", "label": "Доставка", "href": "/dostavka", "note": "", "order": 4 },
+    { "group": "company", "label": "Вопросы и ответы", "href": "/#faq", "note": "", "order": 5 },
+    { "group": "company", "label": "Контакты", "href": "/contacts", "note": "", "order": 6 },
 
     { "group": "footer-services", "label": "Дизельные генераторы", "href": "/arendageneratorov", "note": "", "order": 1 },
     { "group": "footer-services", "label": "Мобильные станции (ПЭС)", "href": "/mobilnyegeneratory", "note": "", "order": 2 },
@@ -86,7 +103,7 @@
         "title": "Меню",
         "closeAria": "Закрыть меню",
         "openAria": "Открыть меню",
-        "techTitle": "Другая техника и услуги",
+        "techTitle": "Техника и услуги",
         "callLabel": "Позвонить {phone}",
         "calcLabel": "Рассчитать стоимость"
       }

@@ -71,7 +71,15 @@ export interface ContentBlock {
 
 /** Пункт меню из CMS */
 export interface MenuItem {
-  group: 'header' | 'tech' | 'footer-services' | 'footer-company';
+  group:
+    | 'header'
+    | 'gen'
+    | 'comp'
+    | 'manip'
+    | 'company'
+    | 'tech'
+    | 'footer-services'
+    | 'footer-company';
   label: string;
   href: string;
   note?: string | null;

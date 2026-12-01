@@ -822,7 +822,16 @@ export interface ApiMenuItemMenuItem extends Struct.CollectionTypeSchema {
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
     group: Schema.Attribute.Enumeration<
-      ['header', 'tech', 'footer-services', 'footer-company']
+      [
+        'header',
+        'gen',
+        'comp',
+        'manip',
+        'company',
+        'tech',
+        'footer-services',
+        'footer-company',
+      ]
     > &
       Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'header'>;

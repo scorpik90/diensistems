@@ -610,6 +610,14 @@ body[data-scroll-lock="true"] { overflow: hidden; }
 .card__cover:hover { color: inherit; }
 .card__cover:hover .card__title { color: var(--brand-700); }
 .card__title { font-size: 1.0625rem; margin-bottom: 3px; transition: color var(--dur) var(--ease); }
+/* Продажа б/у: названия включают модель и страну (до 59 символов).
+   Одна широкая карточка вместо сетки — название помещается в строку
+   целиком, без обрезания и без уменьшения шрифта. */
+.cards--used { grid-template-columns: minmax(0, 1fr); max-width: 620px; }
+.cards--used .card__title { white-space: nowrap; }
+@media (max-width: 700px) {
+  .cards--used .card__title { white-space: normal; }
+}
 .card__media {
   position: relative; aspect-ratio: 4 / 3;
   background: linear-gradient(160deg, #f6f8fa, #e8edf3);
@@ -983,7 +991,23 @@ textarea.form__control { resize: vertical; min-height: 88px; }
 }
 .product__media img { width: 100%; height: auto; mix-blend-mode: multiply; }
 
-.product__info h1 { font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.75rem); margin-bottom: 6px; }
+/* Название позиции — на всю ширину контейнера и в одну строку.
+   Самое длинное название в каталоге — 59 символов; в узкой колонке
+   оно занимало 4 строки. Шрифт уменьшен и рассчитан так, чтобы даже
+   он влезал в одну строку на десктопе. На телефоне перенос снова
+   разрешён: там в одну строку не влезло бы даже 18px. */
+.product__head { margin-bottom: clamp(16px, 2vw, 26px); }
+.product__head h1 {
+  font-size: clamp(18px, 2.2vw, 28px);
+  line-height: 1.2;
+  white-space: nowrap;
+  margin-bottom: 0;
+}
+/* Ниже 900px колонка становится уже — самое длинное название
+   (59 символов) перестаёт помещаться, поэтому перенос разрешаем. */
+@media (max-width: 900px) {
+  .product__head h1 { white-space: normal; }
+}
 .product__model { font-size: 1.125rem; color: var(--slate-500); margin-bottom: 20px; }
 
 .product__price {
@@ -1656,6 +1680,10 @@ a.contact-card:hover .contact-card__value { color: var(--brand-700); }
   padding-bottom: 10px;
   border-bottom: 1px solid var(--slate-200);
 }
+
+/* Ссылки меню вида «?range=mid#catalog» не должны прятать заголовок
+   под липкой шапкой */
+.section__h2[id] { scroll-margin-top: 96px; }
 
 /* FAQ на страницах каталогов использует тот же компонент и те же
    классы, что на главной, — свои стили здесь ломали бы его. */

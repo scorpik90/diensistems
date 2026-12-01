@@ -15,13 +15,17 @@
       "type": "enumeration",
       "enum": [
         "header",
+        "gen",
+        "comp",
+        "manip",
+        "company",
         "tech",
         "footer-services",
         "footer-company"
       ],
       "required": true,
       "default": "header",
-      "description": "Куда относится пункт: header — верхнее меню, tech — список техники в мега-меню, footer-services / footer-company — колонки подвала"
+      "description": "Куда относится пункт: header — верхнее меню; gen / comp / manip / company — колонки мега-меню под соответствующим пунктом; tech — общий список техники (совместимость); footer-services / footer-company — колонки подвала"
     },
     "label": {
       "type": "string",

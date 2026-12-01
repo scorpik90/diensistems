@@ -163,12 +163,42 @@ export default function CatalogGrid({
   const [rangeId, setRangeId] = useState<string | null>(null);
   const [brand, setBrand] = useState<string | null>(null);
 
-  /* Фильтр по бренду — из адресной строки */
+  /* Фильтры можно задать ссылкой: /arendageneratorov?range=mid
+     Так пункты меню «до 50 кВт», «60–200 кВт» ведут сразу к нужной
+     группе моделей, а ссылку можно отправить клиенту. */
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const b = q.get('brand');
     if (b) setBrand(b);
+    const r = q.get('range');
+    if (r) setRangeId(r);
   }, []);
+
+  /* Держим адрес в актуальном состоянии, чтобы фильтром можно было
+     поделиться и чтобы работала кнопка «назад» после перехода по ссылке. */
+  const syncUrl = (nextRange: string | null, nextBrand: string | null) => {
+    const q = new URLSearchParams(window.location.search);
+    if (nextRange) q.set('range', nextRange);
+    else q.delete('range');
+    if (nextBrand) q.set('brand', nextBrand);
+    else q.delete('brand');
+    const search = q.toString();
+    window.history.replaceState(
+      null,
+      '',
+      `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`
+    );
+  };
+
+  const chooseRange = (next: string | null) => {
+    setRangeId(next);
+    syncUrl(next, brand);
+  };
+
+  const chooseBrand = (next: string | null) => {
+    setBrand(next);
+    syncUrl(rangeId, next);
+  };
 
   const brands = useMemo(() => {
     const m = new Map<string, number>();
@@ -214,7 +244,7 @@ export default function CatalogGrid({
                 type="button"
                 className="chip"
                 aria-pressed={rangeId === null}
-                onClick={() => setRangeId(null)}
+                onClick={() => chooseRange(null)}
               >
                 {axis.allLabel}
               </button>
@@ -224,7 +254,7 @@ export default function CatalogGrid({
                   type="button"
                   className="chip"
                   aria-pressed={rangeId === r.id}
-                  onClick={() => setRangeId(rangeId === r.id ? null : r.id)}
+                  onClick={() => chooseRange(rangeId === r.id ? null : r.id)}
                 >
                   {r.label}
                 </button>
@@ -242,7 +272,7 @@ export default function CatalogGrid({
                 type="button"
                 className="chip"
                 aria-pressed={brand === null}
-                onClick={() => setBrand(null)}
+                onClick={() => chooseBrand(null)}
               >
                 {labels.allBrands || 'Все бренды'}
               </button>
@@ -252,7 +282,7 @@ export default function CatalogGrid({
                   type="button"
                   className="chip"
                   aria-pressed={brand === b}
-                  onClick={() => setBrand(brand === b ? null : b)}
+                  onClick={() => chooseBrand(brand === b ? null : b)}
                 >
                   {b} <span className="chip__count">{n}</span>
                 </button>
@@ -264,7 +294,9 @@ export default function CatalogGrid({
         </div>
       )}
 
-      <div className="cards">
+      {/* Б/у — две позиции с длинными названиями. Шире карточка
+          позволяет показать название целиком в одну строку. */}
+      <div className={`cards${category === 'used' ? ' cards--used' : ''}`}>
         {shown.map((e) => (
           <Card item={e} key={e.slug} labels={labels} />
         ))}
@@ -283,6 +315,7 @@ export default function CatalogGrid({
             onClick={() => {
               setBrand(null);
               setRangeId(null);
+              syncUrl(null, null);
             }}
           >
             {labels.reset || 'Сбросить фильтры'}

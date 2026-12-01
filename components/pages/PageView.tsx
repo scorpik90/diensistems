@@ -120,7 +120,9 @@ export default async function PageView({
                   </div>
                 )}
 
-                <h2 className="section__h2">{b.h2Models}</h2>
+                <h2 className="section__h2" id="catalog">
+                  {b.h2Models}
+                </h2>
                 <CatalogGrid
                   equipment={items}
                   category={page.category}

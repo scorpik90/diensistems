@@ -60,6 +60,13 @@ export default function EquipmentView({
         </div>
 
         <section className="section section--tight">
+          {/* Заголовок на всю ширину: в двухколоночной сетке длинные
+              названия (до 59 символов) переносились в 2–4 строки. */}
+          <div className="container product__head">
+            <p className="product__cat">{item.categoryLabel}</p>
+            <h1>{item.title}</h1>
+          </div>
+
           <div className="container product">
             <div className="product__media">
               {item.image ? (
@@ -79,8 +86,6 @@ export default function EquipmentView({
             </div>
 
             <div className="product__info">
-              <p className="product__cat">{item.categoryLabel}</p>
-              <h1>{item.title}</h1>
               <p className="product__model">{item.model}</p>
 
               {priceLabel && (

@@ -20,6 +20,27 @@ export default function SiteHeader({
   const nav: MenuItem[] = content.menu('header');
   const tech: MenuItem[] = content.menu('tech');
 
+  /* Второй уровень меню: у каждого раздела техники — своя колонка.
+     Группы в CMS редактируются отдельно, а навигация остаётся плоской
+     в данных: связь задаётся адресом верхнего пункта. */
+  const groups: Record<string, MenuItem[]> = {
+    '/arendageneratorov': content.menu('gen'),
+    '/arendakompressorov': content.menu('comp'),
+    '/arendamanipulatora': content.menu('manip'),
+    '/nashiobekty': content.menu('company'),
+  };
+
+  /* Для мобильного меню собираем единый список без повторов по адресу */
+  const mobileItems: MenuItem[] = [];
+  const seen = new Set<string>();
+  for (const list of [...Object.values(groups), tech]) {
+    for (const item of list) {
+      if (seen.has(item.href)) continue;
+      seen.add(item.href);
+      mobileItems.push(item);
+    }
+  }
+
   const topbar = content.o('header.topbar', tokens);
   const main = content.o('header.main', tokens);
   const mobile = content.o('header.mobile', tokens);
@@ -66,14 +87,14 @@ export default function SiteHeader({
           </Link>
 
           <nav className="nav" aria-label={main.navAria}>
-            {nav.map((n, i) =>
-              /* Первый пункт раскрывает список остальной техники */
-              i === 0 ? (
+            {nav.map((n) => {
+              const sub = groups[n.href] ?? [];
+              return sub.length > 0 ? (
                 <MegaMenu
                   key={n.href}
                   label={n.label}
                   href={n.href}
-                  items={tech}
+                  items={sub}
                   active={active}
                 />
               ) : (
@@ -84,8 +105,8 @@ export default function SiteHeader({
                 >
                   {n.label}
                 </Link>
-              )
-            )}
+              );
+            })}
           </nav>
 
           <div className="header__spacer" />
@@ -115,7 +136,7 @@ export default function SiteHeader({
 
           <MobileMenu
             nav={nav}
-            tech={tech}
+            tech={mobileItems}
             phone={settings.phone}
             phoneRaw={settings.phoneRaw}
             labels={mobile}
