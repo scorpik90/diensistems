@@ -105,7 +105,8 @@ async function api(pathname, method = 'GET', body) {
 
 async function upsert(collection, attrs, matchKey) {
   let existing = null;
-  if (attrs[matchKey]) {
+  /* 0 — валидное значение ключа (индекс прайс-таблицы), проверяем на null. */
+  if (attrs[matchKey] !== undefined && attrs[matchKey] !== null) {
     const res = await api(
       `/api/${collection}?filters[${matchKey}][$eq]=${encodeURIComponent(attrs[matchKey])}&pagination[pageSize]=1`
     );
@@ -150,6 +151,19 @@ async function reset(collection, matchKey) {
     console.log('Юридические документы: файл не найден, пропускаю\n');
   }
 
+  /* Страницы для аудиторий (строителям, ритейлерам, мероприятиям)
+     наполняются вручную, как и юридические документы. */
+  let audiencePages = [];
+  try {
+    const audience = JSON.parse(
+      await fs.readFile(path.join(ROOT, 'content', 'audience-pages.json'), 'utf8')
+    );
+    audiencePages = audience.pages ?? [];
+    console.log(`Страницы для аудиторий: ${audiencePages.length}\n`);
+  } catch {
+    console.log('Страницы для аудиторий: файл не найден, пропускаю\n');
+  }
+
   /* Отзывы с Яндекс.Карт — отдельный файл, обновляется скриптом
      fetch-yandex-reviews.mjs */
   let reviews = [];
@@ -171,7 +185,7 @@ async function reset(collection, matchKey) {
     ['cases', seed.cases, 'slug'],
     ['articles', seed.articles, 'slug'],
     ['reviews', reviews, 'author'],
-    ['pages', [...seed.pages, ...legalPages], 'slug'],
+    ['pages', [...seed.pages, ...legalPages, ...audiencePages], 'slug'],
   ];
 
   /* --reset: сначала чистим коллекции, чтобы не накапливать дубли */

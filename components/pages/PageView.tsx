@@ -12,9 +12,38 @@ import { categoryContent } from '@/lib/category-content';
 import { sanitizeHtml } from '@/lib/sanitize';
 import { withCmsMedia } from '@/lib/media';
 import { catalogTokens } from '@/lib/tokens';
-import { SITE_URL, jsonLd } from '@/lib/seo';
+import { SITE_URL, breadcrumbJsonLd, faqJsonLd, jsonLd } from '@/lib/seo';
 import type { Content } from '@/lib/content';
 import type { SiteSettings, StaticPage } from '@/lib/types';
+
+/**
+ * Вопросы и ответы из тела статической страницы.
+ *
+ * В ручных страницах (аудитории, документы) блок FAQ размечен как
+ * «h3-вопрос + p-ответ». Отдельного поля в CMS для них нет, поэтому
+ * вытаскиваем пары из уже очищенного bodyHtml, чтобы отдать FAQPage
+ * в разметке для поисковиков и ИИ-ответов.
+ */
+function faqFromBody(html: string): { q: string; a: string }[] {
+  const pairs: { q: string; a: string }[] = [];
+  const re = /<h3[^>]*>([\s\S]*?)<\/h3>\s*<p[^>]*>([\s\S]*?)<\/p>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html))) {
+    const clean = (s: string) =>
+      s
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&nbsp;/g, ' ')
+        .replace(/&amp;/g, '&')
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/\s+/g, ' ')
+        .trim();
+    const q = clean(m[1]);
+    const a = clean(m[2]);
+    if (q && a) pairs.push({ q, a });
+  }
+  return pairs;
+}
 
 /**
  * Универсальная страница из CMS.
@@ -57,6 +86,9 @@ export default async function PageView({
     settings,
     tokens
   );
+
+  /* FAQ для статических страниц — из размеченных h3/p в bodyHtml. */
+  const staticFaq = !page.category && page.bodyHtml ? faqFromBody(page.bodyHtml) : [];
 
   const b = content.o('catalog.main', tokens);
   const card = content.o('catalog.card', tokens);
@@ -281,10 +313,10 @@ export default async function PageView({
       <SiteFooter settings={settings} content={content} tokens={tokens} />
 
       {/* ─── Разметка для поисковиков и ИИ-ответов ─── */}
-      {cat && (
-        <>
-          {/* Список моделей с ценами — из него собираются
-              расширенные сниппеты и карусели товаров */}
+      <>
+        {/* Список моделей с ценами — из него собираются
+            расширенные сниппеты и карусели товаров */}
+        {cat && (
           <script
             type="application/ld+json"
             dangerouslySetInnerHTML={{
@@ -302,44 +334,31 @@ export default async function PageView({
               }),
             }}
           />
+        )}
 
-          {/* FAQPage — источник быстрых ответов */}
+        {/* FAQPage — источник быстрых ответов (каталоги и ручные страницы) */}
+        {(cat?.faq.length || staticFaq.length) > 0 && (
           <script
             type="application/ld+json"
             dangerouslySetInnerHTML={{
-              __html: jsonLd({
-                '@context': 'https://schema.org',
-                '@type': 'FAQPage',
-                mainEntity: cat.faq.map((f) => ({
-                  '@type': 'Question',
-                  name: f.q,
-                  acceptedAnswer: { '@type': 'Answer', text: f.a },
-                })),
-              }),
+              __html: jsonLd(faqJsonLd(cat?.faq.length ? cat.faq : staticFaq)),
             }}
           />
+        )}
 
-          {/* Хлебные крошки — показывают структуру раздела */}
-          <script
-            type="application/ld+json"
-            dangerouslySetInnerHTML={{
-              __html: jsonLd({
-                '@context': 'https://schema.org',
-                '@type': 'BreadcrumbList',
-                itemListElement: [
-                  { '@type': 'ListItem', position: 1, name: crumbHome, item: SITE_URL },
-                  {
-                    '@type': 'ListItem',
-                    position: 2,
-                    name: page.title,
-                    item: `${SITE_URL}/${page.slug}`,
-                  },
-                ],
-              }),
-            }}
-          />
-        </>
-      )}
+        {/* Хлебные крошки — показывают структуру раздела */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: jsonLd(
+              breadcrumbJsonLd([
+                { name: crumbHome, url: '/' },
+                { name: page.title, url: `/${page.slug}` },
+              ])
+            ),
+          }}
+        />
+      </>
     </>
   );
 }

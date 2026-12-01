@@ -20,6 +20,9 @@
     { "group": "gen", "label": "Доп. оборудование", "href": "/dopoborudovanie", "note": "Шумозащита, кабели, ёмкости", "order": 6 },
     { "group": "gen", "label": "Топливо", "href": "/prodazhatopliva", "note": "Дизельное топливо с доставкой", "order": 7 },
     { "group": "gen", "label": "Доставка", "href": "/dostavka", "note": "Своими манипуляторами от 7 000 ₽", "order": 8 },
+    { "group": "gen", "label": "Строителям", "href": "/stroitelyam", "note": "Генераторы и компрессоры для стройплощадки", "order": 9 },
+    { "group": "gen", "label": "Ритейлерам", "href": "/ritejleram", "note": "Резервное питание магазинов и складов", "order": 10 },
+    { "group": "gen", "label": "Организаторам мероприятий", "href": "/meropriyatiyam", "note": "ПЭС и генераторы для событий", "order": 11 },
 
     { "group": "comp", "label": "Все компрессоры", "href": "/arendakompressorov", "note": "Винтовые, 5–17 м³/мин", "order": 1 },
     { "group": "comp", "label": "Компрессоры на смену", "href": "/kompressornasmeny", "note": "Под молоток и бетонолом", "order": 2 },
@@ -619,7 +622,10 @@
           "arendageneratorov": "Диапазон мощностей и цены",
           "arendakompressorov": "Винтовые компрессоры 5–17 м³/мин",
           "kompressornasmeny": "Посменная аренда 8 часов",
-          "arendamanipulatora": "Манипуляторы 3–9 тонн"
+          "arendamanipulatora": "Манипуляторы 3–9 тонн",
+          "stroitelyam": "питание стройплощадки, техника 8–800 кВт",
+          "ritejleram": "резервное питание магазинов и складов",
+          "meropriyatiyam": "ПЭС и генераторы под ключ"
         }
       }
     }
