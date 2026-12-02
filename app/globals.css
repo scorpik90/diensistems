@@ -570,8 +570,13 @@ body[data-scroll-lock="true"] { overflow: hidden; }
 
 /* ─── 10. Каталог ───────────────────────────────────────────────────── */
 .filterbar {
-  display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+  display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-start;
   margin-bottom: 26px;
+}
+.filterbar__group { display: flex; flex-direction: column; gap: 7px; }
+.filterbar__label {
+  font-size: .6875rem; font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--slate-500);
 }
 .filterbar__chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
@@ -584,7 +589,10 @@ body[data-scroll-lock="true"] { overflow: hidden; }
 .chip[aria-pressed="true"] {
   background: var(--ink-900); border-color: var(--ink-900); color: #fff;
 }
-.filterbar__count { margin-left: auto; font-size: .875rem; color: var(--slate-500); }
+.filterbar__count {
+  margin-left: auto; align-self: flex-end; font-size: .875rem;
+  color: var(--slate-500);
+}
 
 .cards {
   display: grid; gap: clamp(14px, 1.6vw, 20px);

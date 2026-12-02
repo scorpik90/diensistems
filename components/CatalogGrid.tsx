@@ -10,8 +10,9 @@
  *
  * Фильтр по мощности — свой для каждой категории:
  *   • электростанции → кВт;
- *   • компрессоры    → м³/мин (производительность);
- *   • манипуляторы   → т (грузоподъёмность).
+ *   • компрессоры    → м³/мин (производительность) + бар (давление);
+ *   • манипуляторы   → т (грузоподъёмность) + м (вылет стрелы)
+ *                      + т (грузоподъёмность борта).
  *
  * Порядок вывода:
  *   1) позиции с меткой «Хит аренды»
@@ -27,7 +28,7 @@ import MediaPlaceholder from '@/components/MediaPlaceholder';
 import CmsImage from '@/components/CmsImage';
 import { sortByPriority } from '@/lib/sort';
 import {
-  buildAxis,
+  buildAxes,
   headlineMetric,
   inRange,
   pickSpecs,
@@ -44,6 +45,8 @@ export interface CatalogLabels {
   /** Шаблон alt-текста; {title} — название позиции */
   altText?: string;
   filterBrandAria?: string;
+  /** Видимая подпись группы брендов */
+  filterBrand?: string;
   filterRangeAria?: string;
   allBrands?: string;
   emptyTitle?: string;
@@ -160,8 +163,12 @@ export default function CatalogGrid({
   /** Подписи из CMS */
   labels?: CatalogLabels;
 }) {
-  const [rangeId, setRangeId] = useState<string | null>(null);
+  /* Выбранный диапазон по каждой оси: 'range', 'pressure', 'boom', 'board' */
+  const [selected, setSelected] = useState<Record<string, string | null>>({});
   const [brand, setBrand] = useState<string | null>(null);
+
+  /* Оси фильтра — свои для каждой категории */
+  const axes = useMemo(() => buildAxes(category, equipment), [category, equipment]);
 
   /* Фильтры можно задать ссылкой: /arendageneratorov?range=mid
      Так пункты меню «до 50 кВт», «60–200 кВт» ведут сразу к нужной
@@ -170,18 +177,32 @@ export default function CatalogGrid({
     const q = new URLSearchParams(window.location.search);
     const b = q.get('brand');
     if (b) setBrand(b);
-    const r = q.get('range');
-    if (r) setRangeId(r);
+    const next: Record<string, string | null> = {};
+    for (const axis of axes) {
+      const value = q.get(axis.id);
+      /* Невалидный параметр из старой ссылки игнорируем, а не показываем
+         пустой каталог без подсвеченного фильтра. */
+      if (value && axis.ranges.some((r) => r.id === value)) next[axis.id] = value;
+    }
+    if (Object.keys(next).length) setSelected(next);
+    // Читаем адрес один раз при загрузке страницы.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /* Держим адрес в актуальном состоянии, чтобы фильтром можно было
      поделиться и чтобы работала кнопка «назад» после перехода по ссылке. */
-  const syncUrl = (nextRange: string | null, nextBrand: string | null) => {
+  const syncUrl = (
+    nextBrand: string | null,
+    nextSelected: Record<string, string | null>
+  ) => {
     const q = new URLSearchParams(window.location.search);
-    if (nextRange) q.set('range', nextRange);
-    else q.delete('range');
     if (nextBrand) q.set('brand', nextBrand);
     else q.delete('brand');
+    for (const axis of axes) {
+      const value = nextSelected[axis.id];
+      if (value) q.set(axis.id, value);
+      else q.delete(axis.id);
+    }
     const search = q.toString();
     window.history.replaceState(
       null,
@@ -190,14 +211,21 @@ export default function CatalogGrid({
     );
   };
 
-  const chooseRange = (next: string | null) => {
-    setRangeId(next);
-    syncUrl(next, brand);
+  const chooseRange = (axisId: string, next: string | null) => {
+    const updated = { ...selected, [axisId]: next };
+    setSelected(updated);
+    syncUrl(brand, updated);
   };
 
   const chooseBrand = (next: string | null) => {
     setBrand(next);
-    syncUrl(rangeId, next);
+    syncUrl(next, selected);
+  };
+
+  const resetFilters = () => {
+    setBrand(null);
+    setSelected({});
+    syncUrl(null, {});
   };
 
   const brands = useMemo(() => {
@@ -206,30 +234,40 @@ export default function CatalogGrid({
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   }, [equipment]);
 
-  /* Ось фильтра — своя для каждой категории */
-  const axis = useMemo(() => buildAxis(category, equipment), [category, equipment]);
-
   /* Если выбранный диапазон исчез (сменилась категория) — сбрасываем */
   useEffect(() => {
-    if (rangeId && axis && !axis.ranges.some((r) => r.id === rangeId)) setRangeId(null);
-  }, [axis, rangeId]);
+    setSelected((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const [axisId, value] of Object.entries(prev)) {
+        if (!value) continue;
+        const axis = axes.find((a) => a.id === axisId);
+        if (!axis || !axis.ranges.some((r) => r.id === value)) {
+          next[axisId] = null;
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [axes]);
 
   const shown = useMemo(() => {
     let list = sortByPriority(equipment);
     if (brand) list = list.filter((e) => e.brand === brand);
 
-    const range: FilterRange | null =
-      axis && rangeId ? axis.ranges.find((r) => r.id === rangeId) ?? null : null;
-
-    if (axis) {
-      list = list.filter((e) => {
-        if (!range) return true;
-        return inRange(axis.value(e), range);
-      });
+    /* Условия по разным осям складываются: производительность И давление,
+       грузоподъёмность И вылет стрелы И борт. */
+    for (const axis of axes) {
+      const value = selected[axis.id];
+      if (!value) continue;
+      const range: FilterRange | null =
+        axis.ranges.find((r) => r.id === value) ?? null;
+      if (!range) continue;
+      list = list.filter((e) => inRange(axis.value(e), range));
     }
 
     return limit ? list.slice(0, limit) : list;
-  }, [equipment, rangeId, brand, limit, axis]);
+  }, [equipment, selected, brand, limit, axes]);
 
   const rangeAria = (title: string) =>
     (labels.filterRangeAria || 'Фильтр: {title}').replace('{title}', title);
@@ -238,55 +276,74 @@ export default function CatalogGrid({
     <>
       {showFilters && (
         <div className="filterbar">
-          {axis && axis.ranges.length > 0 && (
-            <div className="filterbar__chips" role="group" aria-label={rangeAria(axis.title)}>
-              <button
-                type="button"
-                className="chip"
-                aria-pressed={rangeId === null}
-                onClick={() => chooseRange(null)}
+          {axes
+            .filter((axis) => axis.ranges.length > 0)
+            .map((axis) => (
+              <div
+                className="filterbar__group"
+                key={axis.id}
+                role="group"
+                aria-label={rangeAria(axis.title)}
               >
-                {axis.allLabel}
-              </button>
-              {axis.ranges.map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  className="chip"
-                  aria-pressed={rangeId === r.id}
-                  onClick={() => chooseRange(rangeId === r.id ? null : r.id)}
-                >
-                  {r.label}
-                </button>
-              ))}
-            </div>
-          )}
+                <span className="filterbar__label" aria-hidden="true">
+                  {axis.title}
+                </span>
+                <div className="filterbar__chips">
+                  <button
+                    type="button"
+                    className="chip"
+                    aria-pressed={!selected[axis.id]}
+                    onClick={() => chooseRange(axis.id, null)}
+                  >
+                    {axis.allLabel}
+                  </button>
+                  {axis.ranges.map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      className="chip"
+                      aria-pressed={selected[axis.id] === r.id}
+                      onClick={() =>
+                        chooseRange(axis.id, selected[axis.id] === r.id ? null : r.id)
+                      }
+                    >
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
 
           {brands.length > 0 && (
             <div
-              className="filterbar__chips"
+              className="filterbar__group"
               role="group"
               aria-label={labels.filterBrandAria || 'Фильтр по бренду'}
             >
-              <button
-                type="button"
-                className="chip"
-                aria-pressed={brand === null}
-                onClick={() => chooseBrand(null)}
-              >
-                {labels.allBrands || 'Все бренды'}
-              </button>
-              {brands.map(([b, n]) => (
+              <span className="filterbar__label" aria-hidden="true">
+                {labels.filterBrand || 'Бренд'}
+              </span>
+              <div className="filterbar__chips">
                 <button
-                  key={b}
                   type="button"
                   className="chip"
-                  aria-pressed={brand === b}
-                  onClick={() => chooseBrand(brand === b ? null : b)}
+                  aria-pressed={brand === null}
+                  onClick={() => chooseBrand(null)}
                 >
-                  {b} <span className="chip__count">{n}</span>
+                  {labels.allBrands || 'Все бренды'}
                 </button>
-              ))}
+                {brands.map(([b, n]) => (
+                  <button
+                    key={b}
+                    type="button"
+                    className="chip"
+                    aria-pressed={brand === b}
+                    onClick={() => chooseBrand(brand === b ? null : b)}
+                  >
+                    {b} <span className="chip__count">{n}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 
@@ -312,11 +369,7 @@ export default function CatalogGrid({
           <button
             type="button"
             className="btn btn--outline btn--sm"
-            onClick={() => {
-              setBrand(null);
-              setRangeId(null);
-              syncUrl(null, null);
-            }}
+            onClick={resetFilters}
           >
             {labels.reset || 'Сбросить фильтры'}
           </button>

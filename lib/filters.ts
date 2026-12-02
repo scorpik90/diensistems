@@ -22,6 +22,13 @@ function parseValue(raw: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/** Все числа из строки: «10,3 / 7 бар» → [10.3, 7] */
+function parseValues(raw: string): number[] {
+  return [...raw.replace(/\s/g, '').matchAll(/-?\d+(?:[.,]\d+)?/g)]
+    .map((m) => Number(m[0].replace(',', '.')))
+    .filter((n) => Number.isFinite(n));
+}
+
 /** Значение характеристики по шаблону названия строки */
 export function specValue(e: Equipment, labels: RegExp): number | null {
   for (const g of e.specGroups ?? []) {
@@ -35,6 +42,26 @@ export function specValue(e: Equipment, labels: RegExp): number | null {
   return null;
 }
 
+/**
+ * Максимальное значение характеристики по шаблону названия строки.
+ *
+ * У двухрежимных компрессоров давление задано списком или диапазоном
+ * («7 / 8,6 / 10,3 / 12 бар», «7–10,3 бар»). Для подбора важна верхняя
+ * граница — то давление, на которое рассчитана техника.
+ */
+export function specMax(e: Equipment, labels: RegExp): number | null {
+  let max: number | null = null;
+  for (const g of e.specGroups ?? []) {
+    for (const row of g.rows ?? []) {
+      if (!labels.test(row.label)) continue;
+      for (const n of parseValues(row.value)) {
+        if (max == null || n > max) max = n;
+      }
+    }
+  }
+  return max;
+}
+
 /** Производительность компрессора, м³/мин */
 export function compressorAirFlow(e: Equipment): number | null {
   return (
@@ -44,9 +71,24 @@ export function compressorAirFlow(e: Equipment): number | null {
   );
 }
 
+/** Рабочее давление компрессора, бар (по верхней границе) */
+export function compressorPressure(e: Equipment): number | null {
+  return specMax(e, /рабочее давление/i);
+}
+
 /** Грузоподъёмность манипулятора, т */
 export function manipulatorCapacity(e: Equipment): number | null {
   return specValue(e, /грузоподъемност|грузоподъёмност/i) ?? e.power ?? null;
+}
+
+/** Вылет стрелы манипулятора, м */
+export function manipulatorBoom(e: Equipment): number | null {
+  return specValue(e, /вылет стрелы/i);
+}
+
+/** Грузоподъёмность борта манипулятора, т */
+export function manipulatorBoard(e: Equipment): number | null {
+  return specValue(e, /грузоподъ[её]мност\S*\s+борта/i);
 }
 
 export interface FilterRange {
@@ -59,6 +101,8 @@ export interface FilterRange {
 }
 
 export interface FilterAxis {
+  /** Идентификатор оси — он же параметр в адресной строке */
+  id: string;
   /** Заголовок группы фильтра */
   title: string;
   /** Единица измерения */
@@ -77,6 +121,16 @@ const POWER_RANGES: FilterRange[] = [
   { id: 'small', label: 'до 50 кВт', from: 0, to: 50 },
   { id: 'mid', label: '60–200 кВт', from: 51, to: 200 },
   { id: 'big', label: '250–800 кВт', from: 201, to: 100000 },
+];
+
+/* ─── Давление компрессоров ─────────────────────────────────────────────
+   Парк делится на три понятные группы: обычные 7–7,1 бар, универсальные
+   8–12 бар и высокого давления 17 бар. Верхнюю границу берём из ТТХ,
+   поэтому двухрежимные модели попадают в свою реальную группу. */
+const PRESSURE_RANGES: FilterRange[] = [
+  { id: 'low', label: 'до 8 бар', from: 0, to: 8 },
+  { id: 'mid', label: '8–12 бар', from: 8.001, to: 12 },
+  { id: 'high', label: 'более 12 бар', from: 12.001, to: 100000 },
 ];
 
 /** «Круглое» число для границы диапазона: 5, 10, 12, 20, 25, 50 … */
@@ -155,73 +209,115 @@ function rangesFromValues(
 }
 
 /**
- * Ось фильтра для категории.
+ * Оси фильтра для категории.
+ *
+ * Первая ось — основная (она же `?range=…`, чтобы старые ссылки из меню
+ * продолжали работать). Дополнительные оси уточняют подбор по реальным
+ * ТТХ: давление у компрессоров, вылет стрелы и борт у манипуляторов.
  */
-export function axisFor(category: CategoryId | undefined): FilterAxis | null {
+export function axesFor(category: CategoryId | undefined): FilterAxis[] {
   switch (category) {
     case 'generator':
     case 'pes':
-      return {
-        title: 'Мощность',
-        unit: 'кВт',
-        value: (e) => e.power,
-        ranges: POWER_RANGES,
-        allLabel: 'Все',
-      };
+      return [
+        {
+          id: 'range',
+          title: 'Мощность',
+          unit: 'кВт',
+          value: (e) => e.power,
+          ranges: POWER_RANGES,
+          allLabel: 'Все',
+        },
+      ];
 
     case 'used':
       /* В продаже б/у позиций мало и мощности у них свои —
          диапазоны строим по фактическим значениям. */
-      return {
-        title: 'Мощность',
-        unit: 'кВт',
-        value: (e) => e.power,
-        ranges: [],
-        allLabel: 'Все',
-      };
+      return [
+        {
+          id: 'range',
+          title: 'Мощность',
+          unit: 'кВт',
+          value: (e) => e.power,
+          ranges: [],
+          allLabel: 'Все',
+        },
+      ];
 
     case 'compressor':
     case 'compressor-shift':
-      return {
-        title: 'Производительность',
-        unit: 'м³/мин',
-        value: compressorAirFlow,
-        ranges: [], // заполняется по данным
-        allLabel: 'Все',
-      };
+      return [
+        {
+          id: 'range',
+          title: 'Производительность',
+          unit: 'м³/мин',
+          value: compressorAirFlow,
+          ranges: [], // заполняется по данным
+          allLabel: 'Все',
+        },
+        {
+          id: 'pressure',
+          title: 'Рабочее давление',
+          unit: 'бар',
+          value: compressorPressure,
+          ranges: PRESSURE_RANGES,
+          allLabel: 'Любое',
+        },
+      ];
 
     case 'manipulator':
-      return {
-        title: 'Грузоподъёмность',
-        unit: 'т',
-        value: manipulatorCapacity,
-        ranges: [], // заполняется по данным
-        allLabel: 'Все',
-      };
+      return [
+        {
+          id: 'range',
+          title: 'Грузоподъёмность',
+          unit: 'т',
+          value: manipulatorCapacity,
+          ranges: [], // заполняется по данным
+          allLabel: 'Все',
+        },
+        {
+          id: 'boom',
+          title: 'Вылет стрелы',
+          unit: 'м',
+          value: manipulatorBoom,
+          ranges: [], // заполняется по данным
+          allLabel: 'Любой',
+        },
+        {
+          id: 'board',
+          title: 'Грузоподъёмность борта',
+          unit: 'т',
+          value: manipulatorBoard,
+          ranges: [], // заполняется по данным
+          allLabel: 'Любая',
+        },
+      ];
 
     default:
-      return null;
+      return [];
   }
 }
 
 /**
- * Ось фильтра с диапазонами, посчитанными по переданным позициям.
+ * Оси фильтра с диапазонами, посчитанными по переданным позициям.
  */
-export function buildAxis(
+export function buildAxes(
   category: CategoryId | undefined,
   items: Equipment[]
-): FilterAxis | null {
-  const axis = axisFor(category);
-  if (!axis) return null;
-  if (axis.ranges.length) return axis;
+): FilterAxis[] {
+  return axesFor(category)
+    .map((axis) => {
+      if (axis.ranges.length) return axis;
 
-  const values = items
-    .map((e) => axis.value(e))
-    .filter((v): v is number => v != null && Number.isFinite(v));
+      const values = items
+        .map((e) => axis.value(e))
+        .filter((v): v is number => v != null && Number.isFinite(v));
 
-  if (!values.length) return null;
+      if (!values.length) return null;
 
-  return { ...axis, ranges: rangesFromValues(values, axis.unit) };
+      return { ...axis, ranges: rangesFromValues(values, axis.unit) };
+    })
+    .filter((axis): axis is FilterAxis => axis != null);
 }
 
 /**

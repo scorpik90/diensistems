@@ -1,6 +1,6 @@
 /**
  * Проверка фильтров каталога:
- *   • оси по категориям (кВт / м³/мин / т);
+ *   • оси по категориям (кВт / м³/мин + бар / т + м + т);
  *   • диапазоны покрывают все позиции и не пересекаются;
  *   • комбинация «категория + бренд + диапазон» никогда не пуста.
  */
@@ -16,6 +16,11 @@ const num = (raw) => {
   return Number.isFinite(n) ? n : null;
 };
 
+const nums = (raw) =>
+  [...String(raw).replace(/\s/g, '').matchAll(/-?\d+(?:[.,]\d+)?/g)]
+    .map((m) => Number(m[0].replace(',', '.')))
+    .filter((n) => Number.isFinite(n));
+
 const specValue = (e, re) => {
   for (const g of e.specGroups ?? []) {
     for (const row of g.rows ?? []) if (re.test(row.label)) {
@@ -26,8 +31,22 @@ const specValue = (e, re) => {
   return null;
 };
 
+const specMax = (e, re) => {
+  let max = null;
+  for (const g of e.specGroups ?? []) {
+    for (const row of g.rows ?? []) {
+      if (!re.test(row.label)) continue;
+      for (const n of nums(row.value)) if (max == null || n > max) max = n;
+    }
+  }
+  return max;
+};
+
 const compressorAirFlow = (e) => specValue(e, /производительн/i);
+const compressorPressure = (e) => specMax(e, /рабочее давление/i);
 const manipulatorCapacity = (e) => specValue(e, /грузоподъемност|грузоподъёмност/i) ?? e.power ?? null;
+const manipulatorBoom = (e) => specValue(e, /вылет стрелы/i);
+const manipulatorBoard = (e) => specValue(e, /грузоподъ[её]мност\S*\s+борта/i);
 
 const niceCeil = (v) => {
   if (v <= 0) return v;
@@ -76,36 +95,86 @@ const POWER_RANGES = [
   { id: 'big', label: '250–800 кВт', from: 201, to: 100000 },
 ];
 
+const PRESSURE_RANGES = [
+  { id: 'low', label: 'до 8 бар', from: 0, to: 8 },
+  { id: 'mid', label: '8–12 бар', from: 8.001, to: 12 },
+  { id: 'high', label: 'более 12 бар', from: 12.001, to: 100000 },
+];
+
 const AXES = {
-  generator: { title: 'Мощность', unit: 'кВт', value: (e) => e.power, ranges: POWER_RANGES },
-  pes: { title: 'Мощность', unit: 'кВт', value: (e) => e.power, ranges: POWER_RANGES },
-  used: { title: 'Мощность', unit: 'кВт', value: (e) => e.power, ranges: [] },
-  compressor: { title: 'Производительность', unit: 'м³/мин', value: compressorAirFlow, ranges: [] },
-  'compressor-shift': { title: 'Производительность', unit: 'м³/мин', value: compressorAirFlow, ranges: [] },
-  manipulator: { title: 'Грузоподъёмность', unit: 'т', value: manipulatorCapacity, ranges: [] },
+  generator: [
+    { id: 'range', title: 'Мощность', unit: 'кВт', value: (e) => e.power, ranges: POWER_RANGES, allLabel: 'Все' },
+  ],
+  pes: [
+    { id: 'range', title: 'Мощность', unit: 'кВт', value: (e) => e.power, ranges: POWER_RANGES, allLabel: 'Все' },
+  ],
+  used: [
+    { id: 'range', title: 'Мощность', unit: 'кВт', value: (e) => e.power, ranges: [], allLabel: 'Все' },
+  ],
+  compressor: [
+    { id: 'range', title: 'Производительность', unit: 'м³/мин', value: compressorAirFlow, ranges: [], allLabel: 'Все' },
+    { id: 'pressure', title: 'Рабочее давление', unit: 'бар', value: compressorPressure, ranges: PRESSURE_RANGES, allLabel: 'Любое' },
+  ],
+  'compressor-shift': [
+    { id: 'range', title: 'Производительность', unit: 'м³/мин', value: compressorAirFlow, ranges: [], allLabel: 'Все' },
+    { id: 'pressure', title: 'Рабочее давление', unit: 'бар', value: compressorPressure, ranges: PRESSURE_RANGES, allLabel: 'Любое' },
+  ],
+  manipulator: [
+    { id: 'range', title: 'Грузоподъёмность', unit: 'т', value: manipulatorCapacity, ranges: [], allLabel: 'Все' },
+    { id: 'boom', title: 'Вылет стрелы', unit: 'м', value: manipulatorBoom, ranges: [], allLabel: 'Любой' },
+    { id: 'board', title: 'Грузоподъёмность борта', unit: 'т', value: manipulatorBoard, ranges: [], allLabel: 'Любая' },
+  ],
 };
 
 const inRange = (v, r) => !r ? true : (v != null && v >= r.from && v <= r.to);
 
 let bad = 0;
 
-for (const [cat, axis] of Object.entries(AXES)) {
+for (const [cat, axes] of Object.entries(AXES)) {
   const items = seed.equipment.filter((e) => e.category === cat);
-  const ranges = axis.ranges.length
-    ? axis.ranges
-    : rangesFromValues(items.map(axis.value).filter((v) => v != null), axis.unit);
+  console.log(`\n=== ${cat} (${items.length} позиций) ===`);
 
-  console.log(`\n=== ${cat} — «${axis.title}», ${axis.unit} ===`);
-  for (const r of ranges) console.log(`   ${r.label.padEnd(22)} [${r.from} … ${r.to}]`);
+  for (const axis of axes) {
+    const ranges = axis.ranges.length
+      ? axis.ranges
+      : rangesFromValues(items.map(axis.value).filter((v) => v != null), axis.unit);
 
-  /* 1. Каждая позиция попадает хотя бы в один диапазон */
-  const uncovered = items.filter((e) => !ranges.some((r) => inRange(axis.value(e), r)));
-  if (uncovered.length) {
-    bad++;
-    console.log(`   ✗ вне диапазонов: ${uncovered.map((e) => e.slug).join(', ')}`);
+    console.log(`  «${axis.title}», ${axis.unit}:`);
+    for (const r of ranges) console.log(`     ${r.label.padEnd(22)} [${r.from} … ${r.to}]`);
+
+    /* 1. Каждая позиция попадает хотя бы в один диапазон */
+    const uncovered = items.filter((e) => !ranges.some((r) => inRange(axis.value(e), r)));
+    if (uncovered.length) {
+      bad++;
+      console.log(`     ✗ вне диапазонов: ${uncovered.map((e) => e.slug).join(', ')}`);
+    }
+
+    /* 2. Каждый диапазон обязан содержать хоть одну позицию категории */
+    for (const r of ranges) {
+      const hit = items.filter((e) => inRange(axis.value(e), r));
+      if (!hit.length) {
+        bad++;
+        console.log(`     ✗ пустой диапазон: ${cat} / ${axis.title} / ${r.label}`);
+      }
+    }
+
+    /* 3. Диапазоны не пересекаются */
+    for (let i = 0; i < ranges.length - 1; i++) {
+      if (ranges[i].to >= ranges[i + 1].from) {
+        bad++;
+        console.log(`     ✗ пересечение: ${ranges[i].label} / ${ranges[i + 1].label}`);
+      }
+    }
+
+    /* 4. Позиции без значения оси */
+    const noValue = items.filter((e) => axis.value(e) == null);
+    if (noValue.length) {
+      bad++;
+      console.log(`     ✗ нет значения оси: ${noValue.map((e) => e.slug).join(', ')}`);
+    }
   }
 
-  /* 3. Ссылка с бренда на главной (без диапазона) обязана быть непустой */
+  /* 5. Ссылка с бренда на главной (без диапазона) обязана быть непустой */
   const brands = [...new Set(items.map((e) => e.brand).filter(Boolean))];
   for (const b of brands) {
     const bi = items.filter((e) => e.brand === b);
@@ -113,30 +182,6 @@ for (const [cat, axis] of Object.entries(AXES)) {
       bad++;
       console.log(`   ✗ бренд без позиций: ${cat} / ${b}`);
     }
-  }
-
-  /* 4. Каждый диапазон обязан содержать хоть одну позицию категории */
-  for (const r of ranges) {
-    const hit = items.filter((e) => inRange(axis.value(e), r));
-    if (!hit.length) {
-      bad++;
-      console.log(`   ✗ пустой диапазон: ${cat} / ${r.label}`);
-    }
-  }
-
-  /* 5. Диапазоны не пересекаются */
-  for (let i = 0; i < ranges.length - 1; i++) {
-    if (ranges[i].to >= ranges[i + 1].from) {
-      bad++;
-      console.log(`   ✗ пересечение: ${ranges[i].label} / ${ranges[i + 1].label}`);
-    }
-  }
-
-  /* 6. Позиции без значения оси */
-  const noValue = items.filter((e) => axis.value(e) == null);
-  if (noValue.length) {
-    bad++;
-    console.log(`   ✗ нет значения оси: ${noValue.map((e) => e.slug).join(', ')}`);
   }
 }
 
