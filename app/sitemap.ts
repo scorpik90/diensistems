@@ -20,6 +20,7 @@ import { SITE_URL } from '@/lib/seo';
 function priorityFor(slug: string, kind?: string): number {
   if (kind === 'catalog') return 0.9;
   if (slug === 'tsenyinaarendu') return 0.9;
+  if (slug === 'pes-na-smenu') return 0.8;
   if (slug.startsWith('arenda')) return 0.8;
   if (slug.startsWith('politika')) return 0.3;
   return 0.6;

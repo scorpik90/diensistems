@@ -12,7 +12,7 @@
  *   • электростанции → кВт;
  *   • компрессоры    → м³/мин (производительность) + бар (давление);
  *   • манипуляторы   → т (грузоподъёмность) + м (вылет стрелы)
- *                      + т (грузоподъёмность борта).
+ *                      + т (грузоподъёмность борта) + тип груза.
  *
  * Порядок вывода:
  *   1) позиции с меткой «Хит аренды»
@@ -29,9 +29,11 @@ import CmsImage from '@/components/CmsImage';
 import { sortByPriority } from '@/lib/sort';
 import {
   buildAxes,
+  cargoOptionsFor,
   headlineMetric,
   inRange,
   pickSpecs,
+  type CargoOption,
   type FilterRange,
 } from '@/lib/filters';
 import type { CategoryId, Equipment } from '@/lib/types';
@@ -54,6 +56,11 @@ export interface CatalogLabels {
   reset?: string;
   unitSale?: string;
   unitRent?: string;
+  /** Группа «Тип груза» у манипуляторов */
+  cargoTitle?: string;
+  cargoAll?: string;
+  /** Подписи типов груза; id связывает подпись с логикой подбора */
+  cargoOptions?: { id: string; label: string }[];
 }
 
 export function Card({ item, labels = {} }: { item: Equipment; labels?: CatalogLabels }) {
@@ -166,9 +173,19 @@ export default function CatalogGrid({
   /* Выбранный диапазон по каждой оси: 'range', 'pressure', 'boom', 'board' */
   const [selected, setSelected] = useState<Record<string, string | null>>({});
   const [brand, setBrand] = useState<string | null>(null);
+  /* Выбранный тип груза — только у манипуляторов */
+  const [cargo, setCargo] = useState<string | null>(null);
 
   /* Оси фильтра — свои для каждой категории */
   const axes = useMemo(() => buildAxes(category, equipment), [category, equipment]);
+
+  /* Типы груза: id и условие подбора — в коде, подписи — из CMS */
+  const cargoOptions = useMemo<CargoOption[]>(() => {
+    const options = cargoOptionsFor(category);
+    if (!options.length) return options;
+    const cmsLabels = new Map((labels.cargoOptions ?? []).map((o) => [o.id, o.label]));
+    return options.map((o) => ({ ...o, label: cmsLabels.get(o.id) ?? o.label }));
+  }, [category, labels.cargoOptions]);
 
   /* Фильтры можно задать ссылкой: /arendageneratorov?range=mid
      Так пункты меню «до 50 кВт», «60–200 кВт» ведут сразу к нужной
@@ -185,6 +202,8 @@ export default function CatalogGrid({
       if (value && axis.ranges.some((r) => r.id === value)) next[axis.id] = value;
     }
     if (Object.keys(next).length) setSelected(next);
+    const c = q.get('cargo');
+    if (c && cargoOptions.some((o) => o.id === c)) setCargo(c);
     // Читаем адрес один раз при загрузке страницы.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -193,7 +212,8 @@ export default function CatalogGrid({
      поделиться и чтобы работала кнопка «назад» после перехода по ссылке. */
   const syncUrl = (
     nextBrand: string | null,
-    nextSelected: Record<string, string | null>
+    nextSelected: Record<string, string | null>,
+    nextCargo: string | null
   ) => {
     const q = new URLSearchParams(window.location.search);
     if (nextBrand) q.set('brand', nextBrand);
@@ -203,6 +223,8 @@ export default function CatalogGrid({
       if (value) q.set(axis.id, value);
       else q.delete(axis.id);
     }
+    if (nextCargo) q.set('cargo', nextCargo);
+    else q.delete('cargo');
     const search = q.toString();
     window.history.replaceState(
       null,
@@ -214,18 +236,24 @@ export default function CatalogGrid({
   const chooseRange = (axisId: string, next: string | null) => {
     const updated = { ...selected, [axisId]: next };
     setSelected(updated);
-    syncUrl(brand, updated);
+    syncUrl(brand, updated, cargo);
   };
 
   const chooseBrand = (next: string | null) => {
     setBrand(next);
-    syncUrl(next, selected);
+    syncUrl(next, selected, cargo);
+  };
+
+  const chooseCargo = (next: string | null) => {
+    setCargo(next);
+    syncUrl(brand, selected, next);
   };
 
   const resetFilters = () => {
     setBrand(null);
     setSelected({});
-    syncUrl(null, {});
+    setCargo(null);
+    syncUrl(null, {}, null);
   };
 
   const brands = useMemo(() => {
@@ -251,6 +279,13 @@ export default function CatalogGrid({
     });
   }, [axes]);
 
+  /* Если выбранный тип груза пропал (сменилась категория) — сбрасываем */
+  useEffect(() => {
+    setCargo((prev) =>
+      prev && !cargoOptions.some((o) => o.id === prev) ? null : prev
+    );
+  }, [cargoOptions]);
+
   const shown = useMemo(() => {
     let list = sortByPriority(equipment);
     if (brand) list = list.filter((e) => e.brand === brand);
@@ -266,8 +301,15 @@ export default function CatalogGrid({
       list = list.filter((e) => inRange(axis.value(e), range));
     }
 
+    /* Тип груза — отдельное условие: позиция должна уметь перевезти
+       именно этот груз по грузоподъёмности и длине борта. */
+    if (cargo) {
+      const option = cargoOptions.find((o) => o.id === cargo);
+      if (option) list = list.filter(option.match);
+    }
+
     return limit ? list.slice(0, limit) : list;
-  }, [equipment, selected, brand, limit, axes]);
+  }, [equipment, selected, brand, limit, axes, cargo, cargoOptions]);
 
   const rangeAria = (title: string) =>
     (labels.filterRangeAria || 'Фильтр: {title}').replace('{title}', title);
@@ -313,6 +355,39 @@ export default function CatalogGrid({
                 </div>
               </div>
             ))}
+
+          {cargoOptions.length > 0 && (
+            <div
+              className="filterbar__group"
+              role="group"
+              aria-label={labels.cargoTitle || 'Тип груза'}
+            >
+              <span className="filterbar__label" aria-hidden="true">
+                {labels.cargoTitle || 'Тип груза'}
+              </span>
+              <div className="filterbar__chips">
+                <button
+                  type="button"
+                  className="chip"
+                  aria-pressed={!cargo}
+                  onClick={() => chooseCargo(null)}
+                >
+                  {labels.cargoAll || 'Любой груз'}
+                </button>
+                {cargoOptions.map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    className="chip"
+                    aria-pressed={cargo === o.id}
+                    onClick={() => chooseCargo(cargo === o.id ? null : o.id)}
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {brands.length > 0 && (
             <div

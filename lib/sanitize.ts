@@ -35,7 +35,7 @@ const ATTR_RE = /([a-zA-Z-]+)\s*=\s*("([^"]*)"|'([^']*)'|([^\s"'=<>]+))/g;
 
 const ALLOWED_TAGS = new Set([
   'a', 'p', 'br', 'b', 'strong', 'i', 'em', 'u', 's', 'span', 'div',
-  'ul', 'ol', 'li', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
+  'ul', 'ol', 'li', 'dl', 'dt', 'dd', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
   'caption', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'img', 'figure', 'figcaption',
   'blockquote', 'small', 'sup', 'sub', 'hr', 'center', 'font', 'nobr',
 ]);

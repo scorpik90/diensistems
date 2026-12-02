@@ -12,6 +12,7 @@ import { categoryContent } from '@/lib/category-content';
 import { sanitizeHtml } from '@/lib/sanitize';
 import { withCmsMedia } from '@/lib/media';
 import { catalogTokens } from '@/lib/tokens';
+import { money } from '@/lib/format';
 import { SITE_URL, breadcrumbJsonLd, faqJsonLd, jsonLd } from '@/lib/seo';
 import type { Content } from '@/lib/content';
 import type { SiteSettings, StaticPage } from '@/lib/types';
@@ -65,8 +66,16 @@ export default async function PageView({
   content: Content;
 }) {
   const cms = getCMS();
-  const items = page.category ? await cms.getEquipmentByCategory(page.category) : [];
-  const priceTables = page.kind === 'price' ? await cms.getPriceTables() : [];
+  /* Посадочная страница ПЭС показывает живую таблицу посменного тарифа
+     и ссылки на станции из каталога, поэтому данные грузим и для неё. */
+  const isPesShift = page.slug === 'pes-na-smenu';
+  const items = page.category
+    ? await cms.getEquipmentByCategory(page.category)
+    : isPesShift
+      ? await cms.getEquipmentByCategory('pes')
+      : [];
+  const priceTables =
+    page.kind === 'price' || isPesShift ? await cms.getPriceTables() : [];
   const cases = page.kind === 'cases' ? await cms.getCases() : [];
   const articles = page.kind === 'articles' ? await cms.getArticles() : [];
   const categories = await cms.getCategories();
@@ -92,9 +101,27 @@ export default async function PageView({
 
   const b = content.o('catalog.main', tokens);
   const card = content.o('catalog.card', tokens);
+  const cargo = content.o('catalog.cargo', tokens);
+  const pes = content.o('pes.shift', tokens);
   const casesLabels = content.o('cases.main', tokens);
   const articlesLabels = content.o('articles.main', tokens);
   const crumbHome = content.s('global.breadcrumbHome', 'text', tokens) || 'Главная';
+
+  /* ─── ПЭС на смену: живая таблица тарифа и ссылки на модели ───
+     В тексте страницы стоит пустой слот <div id="pes-shift-data">.
+     Разрезаем bodyHtml по нему, чтобы вставить данные из CMS и
+     каталога в нужное место, а не дублировать блоки в конце страницы. */
+  const PES_SLOT = '<div id="pes-shift-data"></div>';
+  const rawBody = page.bodyHtml ?? '';
+  const slotAt = isPesShift ? rawBody.indexOf(PES_SLOT) : -1;
+  const bodyBefore = slotAt >= 0 ? rawBody.slice(0, slotAt) : rawBody;
+  const bodyAfter = slotAt >= 0 ? rawBody.slice(slotAt + PES_SLOT.length) : '';
+
+  const shiftPrices = items
+    .map((e) => e.price?.value)
+    .filter((v): v is number => typeof v === 'number' && v > 0);
+  const shiftMin = shiftPrices.length ? Math.min(...shiftPrices) : null;
+  const shiftMax = shiftPrices.length ? Math.max(...shiftPrices) : null;
 
   const eyebrow =
     page.kind === 'catalog'
@@ -170,6 +197,9 @@ export default async function PageView({
                     emptyTitle: card.emptyTitle as string,
                     emptyText: card.emptyText as string,
                     reset: card.reset as string,
+                    cargoTitle: cargo.title as string,
+                    cargoAll: cargo.all as string,
+                    cargoOptions: (cargo.options ?? []) as { id: string; label: string }[],
                   }}
                 />
 
@@ -268,7 +298,7 @@ export default async function PageView({
             )}
 
             {/* ─── Текст ─── */}
-            {page.bodyHtml && (
+            {rawBody && (
               <>
                 {/* Заголовок раздела — нужен для структуры страницы
                     и для «быстрых ответов» поисковиков */}
@@ -290,11 +320,68 @@ export default async function PageView({
                               : b.h2Noise}
                   </h2>
                 )}
-                <div
-                  className="prose legacy-content"
-                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(withCmsMedia(page.bodyHtml)) }}
-                />
+                {bodyBefore && (
+                  <div
+                    className="prose legacy-content"
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(withCmsMedia(bodyBefore)) }}
+                  />
+                )}
               </>
+            )}
+
+            {/* ─── ПЭС на смену: живой тариф и ссылки на модели ─── */}
+            {isPesShift && (
+              <>
+                {priceTables.some((t) => t.index === 1) && (
+                  <>
+                    <h2 className="section__h2" id="tariff">
+                      {(pes.h2Tariff as string) || 'Тариф на смену 8 часов'}
+                    </h2>
+                    {priceTables
+                      .filter((t) => t.index === 1)
+                      .map((t) => (
+                        <PriceTableView table={t} key={t.index} />
+                      ))}
+                    {pes.tariffNote && (
+                      <p className="answer__note">{pes.tariffNote as string}</p>
+                    )}
+                  </>
+                )}
+
+                {items.length > 0 && (
+                  <>
+                    <h2 className="section__h2" id="models">
+                      {(pes.h2Models as string) || 'ПЭС по мощности'}
+                    </h2>
+                    <ul className="pes-models">
+                      {items.map((e) => (
+                        <li key={e.slug}>
+                          <Link href={`/${e.slug}`}>
+                            <span>
+                              {e.title.replace(
+                                /^Аренда передвижной электростанции /,
+                                'ПЭС '
+                              )}
+                            </span>
+                            {e.price && e.price.value > 0 && (
+                              <b>
+                                {money(e.price.value)} ₽{e.price.unit}
+                              </b>
+                            )}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </>
+            )}
+
+            {rawBody && bodyAfter && (
+              <div
+                className="prose legacy-content"
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(withCmsMedia(bodyAfter)) }}
+              />
             )}
 
             {/* Кнопка подбора есть только в каталогах аренды.
@@ -332,6 +419,66 @@ export default async function PageView({
                   url: `${SITE_URL}/${e.slug}`,
                   name: e.title,
                 })),
+              }),
+            }}
+          />
+        )}
+
+        {/* ПЭС на смену: список моделей и услуга с диапазоном цен.
+            Данные — из каталога и прайса CMS, без выдуманных значений. */}
+        {isPesShift && items.length > 0 && (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: jsonLd({
+                '@context': 'https://schema.org',
+                '@type': 'ItemList',
+                name: `${page.title} — модели ПЭС`,
+                numberOfItems: items.length,
+                itemListElement: items.slice(0, 30).map((e, i) => ({
+                  '@type': 'ListItem',
+                  position: i + 1,
+                  url: `${SITE_URL}/${e.slug}`,
+                  name: e.title,
+                })),
+              }),
+            }}
+          />
+        )}
+
+        {isPesShift && (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: jsonLd({
+                '@context': 'https://schema.org',
+                '@type': 'Service',
+                name: page.title,
+                serviceType: 'Аренда передвижных электростанций на смену',
+                description: page.excerpt,
+                areaServed: [
+                  { '@type': 'City', name: 'Москва' },
+                  { '@type': 'AdministrativeArea', name: 'Московская область' },
+                ],
+                provider: {
+                  '@type': 'Organization',
+                  name: settings.company,
+                  telephone: settings.phone,
+                  url: SITE_URL,
+                },
+                ...(shiftMin != null && shiftMax != null
+                  ? {
+                      offers: {
+                        '@type': 'AggregateOffer',
+                        priceCurrency: 'RUB',
+                        lowPrice: shiftMin,
+                        highPrice: shiftMax,
+                        offerCount: items.length,
+                        availability: 'https://schema.org/InStock',
+                        url: `${SITE_URL}/${page.slug}`,
+                      },
+                    }
+                  : {}),
               }),
             }}
           />

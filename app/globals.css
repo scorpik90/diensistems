@@ -1681,6 +1681,23 @@ a.contact-card:hover .contact-card__value { color: var(--brand-700); }
   font-size: .8125rem; color: var(--slate-500);
 }
 
+/* Компактный список ПЭС на посадочной странице «на смену»:
+   название + цена за смену, ссылка ведёт на карточку модели */
+.pes-models {
+  list-style: none; display: grid; gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  margin: 0 0 32px;
+}
+.pes-models a {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  padding: 13px 16px; border: 1px solid var(--slate-200); border-radius: var(--r-sm);
+  background: #fff; color: var(--ink-900); text-decoration: none;
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.pes-models a:hover { border-color: var(--brand); box-shadow: var(--sh-2); }
+.pes-models span { font-weight: 600; }
+.pes-models b { white-space: nowrap; font-size: .875rem; color: var(--brand-700); }
+
 /* Заголовок раздела внутри страницы */
 .section__h2 {
   font-size: clamp(1.25rem, 1.05rem + .8vw, 1.6rem);

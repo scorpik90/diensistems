@@ -91,6 +91,97 @@ export function manipulatorBoard(e: Equipment): number | null {
   return specValue(e, /грузоподъ[её]мност\S*\s+борта/i);
 }
 
+/** Длина борта манипулятора, м: «5,5 × 2,49 м» → 5,5 */
+export function manipulatorBoardLength(e: Equipment): number | null {
+  return specValue(e, /габариты борта/i);
+}
+
+/** Стоимость смены ПЭС, ₽ */
+export function shiftPrice(e: Equipment): number | null {
+  return e.price?.value ?? null;
+}
+
+/**
+ * Типы груза для кранов-манипуляторов.
+ *
+ * Список взят из структуры прототипа, но требования к технике —
+ * не выдуманные: они собраны из реальных ТТХ парка и открытых
+ * данных о типовых грузах.
+ *
+ *   • бытовка — 6 × 2,5 × 2,5 м, масса 2,5–3 т;
+ *   • поддон кирпича — 1,2–1,5 т, полная партия на объект — 8 т;
+ *   • поддон тротуарной плитки — 1,8–2 т, партия — 5–6 т;
+ *   • контейнер 20 футов — 6,06 × 2,44 × 2,59 м, тара 2,1–2,4 т;
+ *   • катушка с кабелем — до 5 т, диаметр до 2,5 м;
+ *   • оборудование — до 3 т, длина до 3 м.
+ *
+ * Поэтому проверяем три параметра: грузоподъёмность крана,
+ * грузоподъёмность борта и длину борта. Высота груза отдельно
+ * не проверяется: целевые грузы не выше 2,6 м, поэтому проходят
+ * по высоте у всего парка.
+ */
+export interface CargoOption {
+  id: string;
+  label: string;
+  /** Может ли эта позиция перевезти такой груз */
+  match: (e: Equipment) => boolean;
+}
+
+const CARGO_OPTIONS: CargoOption[] = [
+  {
+    id: 'bytovka',
+    label: 'Перевозка бытовки',
+    match: (e) =>
+      (manipulatorBoardLength(e) ?? 0) >= 6 &&
+      (manipulatorBoard(e) ?? 0) >= 3 &&
+      (manipulatorCapacity(e) ?? 0) >= 3,
+  },
+  {
+    id: 'kirpich',
+    label: 'Перевозка кирпича',
+    match: (e) =>
+      (manipulatorBoard(e) ?? 0) >= 8 &&
+      (manipulatorCapacity(e) ?? 0) >= 5,
+  },
+  {
+    id: 'plitka',
+    label: 'Перевозка тротуарной плитки',
+    match: (e) =>
+      (manipulatorBoardLength(e) ?? 0) >= 3 &&
+      (manipulatorBoard(e) ?? 0) >= 5 &&
+      (manipulatorCapacity(e) ?? 0) >= 3,
+  },
+  {
+    id: 'container',
+    label: 'Перевозка контейнера',
+    match: (e) =>
+      (manipulatorBoardLength(e) ?? 0) >= 6 &&
+      (manipulatorBoard(e) ?? 0) >= 3 &&
+      (manipulatorCapacity(e) ?? 0) >= 3,
+  },
+  {
+    id: 'kabel',
+    label: 'Перевозка катушки с кабелем',
+    match: (e) =>
+      (manipulatorBoardLength(e) ?? 0) >= 5 &&
+      (manipulatorBoard(e) ?? 0) >= 5 &&
+      (manipulatorCapacity(e) ?? 0) >= 5,
+  },
+  {
+    id: 'oborudovanie',
+    label: 'Перевозка оборудования',
+    match: (e) =>
+      (manipulatorBoardLength(e) ?? 0) >= 3 &&
+      (manipulatorBoard(e) ?? 0) >= 3 &&
+      (manipulatorCapacity(e) ?? 0) >= 3,
+  },
+];
+
+/** Доступные типы груза для категории (только манипуляторы) */
+export function cargoOptionsFor(category: CategoryId | undefined): CargoOption[] {
+  return category === 'manipulator' ? CARGO_OPTIONS : [];
+}
+
 export interface FilterRange {
   id: string;
   label: string;
@@ -214,6 +305,7 @@ function rangesFromValues(
  * Первая ось — основная (она же `?range=…`, чтобы старые ссылки из меню
  * продолжали работать). Дополнительные оси уточняют подбор по реальным
  * ТТХ: давление у компрессоров, вылет стрелы и борт у манипуляторов.
+ * Тип груза — отдельная категориальная ось в CatalogGrid (cargoOptionsFor).
  */
 export function axesFor(category: CategoryId | undefined): FilterAxis[] {
   switch (category) {

@@ -14,15 +14,16 @@
 
     { "group": "gen", "label": "Дизельные генераторы", "href": "/arendageneratorov", "note": "5–800 кВт, стационарные и в контейнере", "order": 1 },
     { "group": "gen", "label": "Мобильные станции (ПЭС)", "href": "/mobilnyegeneratory", "note": "8–400 кВт, на шасси", "order": 2 },
-    { "group": "gen", "label": "До 50 кВт", "href": "/arendageneratorov?range=small#catalog", "note": "Бытовка, магазин, офис", "order": 3 },
-    { "group": "gen", "label": "60–200 кВт", "href": "/arendageneratorov?range=mid#catalog", "note": "Стройплощадка, производство", "order": 4 },
-    { "group": "gen", "label": "250–800 кВт", "href": "/arendageneratorov?range=big#catalog", "note": "Заводы, ЦОД, посёлки", "order": 5 },
-    { "group": "gen", "label": "Доп. оборудование", "href": "/dopoborudovanie", "note": "Шумозащита, кабели, ёмкости", "order": 6 },
-    { "group": "gen", "label": "Топливо", "href": "/prodazhatopliva", "note": "Дизельное топливо с доставкой", "order": 7 },
-    { "group": "gen", "label": "Доставка", "href": "/dostavka", "note": "Своими манипуляторами от 7 000 ₽", "order": 8 },
-    { "group": "gen", "label": "Строителям", "href": "/stroitelyam", "note": "Генераторы и компрессоры для стройплощадки", "order": 9 },
-    { "group": "gen", "label": "Ритейлерам", "href": "/ritejleram", "note": "Резервное питание магазинов и складов", "order": 10 },
-    { "group": "gen", "label": "Организаторам мероприятий", "href": "/meropriyatiyam", "note": "ПЭС и генераторы для событий", "order": 11 },
+    { "group": "gen", "label": "ПЭС на смену", "href": "/pes-na-smenu", "note": "Смена 8 часов, от 25 000 ₽", "order": 3 },
+    { "group": "gen", "label": "До 50 кВт", "href": "/arendageneratorov?range=small#catalog", "note": "Бытовка, магазин, офис", "order": 4 },
+    { "group": "gen", "label": "60–200 кВт", "href": "/arendageneratorov?range=mid#catalog", "note": "Стройплощадка, производство", "order": 5 },
+    { "group": "gen", "label": "250–800 кВт", "href": "/arendageneratorov?range=big#catalog", "note": "Заводы, ЦОД, посёлки", "order": 6 },
+    { "group": "gen", "label": "Доп. оборудование", "href": "/dopoborudovanie", "note": "Шумозащита, кабели, ёмкости", "order": 7 },
+    { "group": "gen", "label": "Топливо", "href": "/prodazhatopliva", "note": "Дизельное топливо с доставкой", "order": 8 },
+    { "group": "gen", "label": "Доставка", "href": "/dostavka", "note": "Своими манипуляторами от 7 000 ₽", "order": 9 },
+    { "group": "gen", "label": "Строителям", "href": "/stroitelyam", "note": "Генераторы и компрессоры для стройплощадки", "order": 10 },
+    { "group": "gen", "label": "Ритейлерам", "href": "/ritejleram", "note": "Резервное питание магазинов и складов", "order": 11 },
+    { "group": "gen", "label": "Организаторам мероприятий", "href": "/meropriyatiyam", "note": "ПЭС и генераторы для событий", "order": 12 },
 
     { "group": "comp", "label": "Все компрессоры", "href": "/arendakompressorov", "note": "Винтовые, 5–17 м³/мин", "order": 1 },
     { "group": "comp", "label": "Компрессоры на смену", "href": "/kompressornasmeny", "note": "Под молоток и бетонолом", "order": 2 },
@@ -30,8 +31,14 @@
     { "group": "comp", "label": "Доставка", "href": "/dostavka", "note": "До объекта и обратно", "order": 4 },
 
     { "group": "manip", "label": "Краны-манипуляторы", "href": "/arendamanipulatora", "note": "3–9 тонн, с оператором", "order": 1 },
-    { "group": "manip", "label": "Доставка манипулятором", "href": "/dostavka", "note": "Перевозка техники и грузов", "order": 2 },
-    { "group": "manip", "label": "Наши объекты", "href": "/nashiobekty", "note": "Примеры выполненных работ", "order": 3 },
+    { "group": "manip", "label": "Перевозка бытовки", "href": "/arendamanipulatora?cargo=bytovka#catalog", "note": "Борт от 6 м", "order": 2 },
+    { "group": "manip", "label": "Перевозка кирпича", "href": "/arendamanipulatora?cargo=kirpich#catalog", "note": "Партия поддонов", "order": 3 },
+    { "group": "manip", "label": "Перевозка тротуарной плитки", "href": "/arendamanipulatora?cargo=plitka#catalog", "note": "Поддоны с плиткой", "order": 4 },
+    { "group": "manip", "label": "Перевозка контейнера", "href": "/arendamanipulatora?cargo=container#catalog", "note": "20 футов, до 6 м", "order": 5 },
+    { "group": "manip", "label": "Перевозка катушки с кабелем", "href": "/arendamanipulatora?cargo=kabel#catalog", "note": "Тяжёлые барабаны", "order": 6 },
+    { "group": "manip", "label": "Перевозка оборудования", "href": "/arendamanipulatora?cargo=oborudovanie#catalog", "note": "Станки и техника", "order": 7 },
+    { "group": "manip", "label": "Доставка манипулятором", "href": "/dostavka", "note": "Перевозка техники и грузов", "order": 8 },
+    { "group": "manip", "label": "Наши объекты", "href": "/nashiobekty", "note": "Примеры выполненных работ", "order": 9 },
 
     { "group": "company", "label": "Наши объекты", "href": "/nashiobekty", "note": "", "order": 1 },
     { "group": "company", "label": "Полезные статьи", "href": "/poleznoe", "note": "", "order": 2 },
@@ -45,11 +52,12 @@
 
     { "group": "footer-services", "label": "Дизельные генераторы", "href": "/arendageneratorov", "note": "", "order": 1 },
     { "group": "footer-services", "label": "Мобильные станции (ПЭС)", "href": "/mobilnyegeneratory", "note": "", "order": 2 },
-    { "group": "footer-services", "label": "Компрессоры", "href": "/arendakompressorov", "note": "", "order": 3 },
-    { "group": "footer-services", "label": "Компрессоры на смену", "href": "/kompressornasmeny", "note": "", "order": 4 },
-    { "group": "footer-services", "label": "Краны-манипуляторы", "href": "/arendamanipulatora", "note": "", "order": 5 },
-    { "group": "footer-services", "label": "Доп. оборудование", "href": "/dopoborudovanie", "note": "", "order": 6 },
-    { "group": "footer-services", "label": "Продажа б/у техники", "href": "/prodazhabu", "note": "", "order": 7 },
+    { "group": "footer-services", "label": "ПЭС на смену", "href": "/pes-na-smenu", "note": "", "order": 3 },
+    { "group": "footer-services", "label": "Компрессоры", "href": "/arendakompressorov", "note": "", "order": 4 },
+    { "group": "footer-services", "label": "Компрессоры на смену", "href": "/kompressornasmeny", "note": "", "order": 5 },
+    { "group": "footer-services", "label": "Краны-манипуляторы", "href": "/arendamanipulatora", "note": "", "order": 6 },
+    { "group": "footer-services", "label": "Доп. оборудование", "href": "/dopoborudovanie", "note": "", "order": 7 },
+    { "group": "footer-services", "label": "Продажа б/у техники", "href": "/prodazhabu", "note": "", "order": 8 },
 
     { "group": "footer-company", "label": "Прайс-лист", "href": "/tsenyinaarendu", "note": "", "order": 1 },
     { "group": "footer-company", "label": "Наши объекты", "href": "/nashiobekty", "note": "", "order": 2 },
@@ -433,6 +441,34 @@
       }
     },
     {
+      "key": "catalog.cargo",
+      "group": "catalog",
+      "title": "Фильтр «Тип груза»",
+      "items": {
+        "title": "Тип груза",
+        "all": "Любой груз",
+        "options": [
+          { "id": "bytovka", "label": "Перевозка бытовки" },
+          { "id": "kirpich", "label": "Перевозка кирпича" },
+          { "id": "plitka", "label": "Перевозка тротуарной плитки" },
+          { "id": "container", "label": "Перевозка контейнера" },
+          { "id": "kabel", "label": "Перевозка катушки с кабелем" },
+          { "id": "oborudovanie", "label": "Перевозка оборудования" }
+        ]
+      }
+    },
+    {
+      "key": "pes.shift",
+      "group": "catalog",
+      "title": "Страница «ПЭС на смену»",
+      "items": {
+        "h2Tariff": "Тариф на смену 8 часов",
+        "tariffNote": "Стоимость указана за смену 8 часов. Переработка и доставка за МКАД оплачиваются по тарифу; точную стоимость на объект подтверждает менеджер.",
+        "h2Models": "ПЭС по мощности",
+        "allModels": "Весь каталог ПЭС"
+      }
+    },
+    {
       "key": "product.main",
       "group": "product",
       "title": "Карточка товара",
@@ -626,6 +662,7 @@
           "dopoborudovanie": "Шумозащитное ограждение генератора",
           "tsenyinaarendu": "Полный прайс на технику",
           "mobilnyegeneratory": "Мобильные станции 8–400 кВт",
+          "pes-na-smenu": "смена 8 часов, тариф от 25 000 ₽",
           "arendageneratorov": "Диапазон мощностей и цены",
           "arendakompressorov": "Винтовые компрессоры 5–17 м³/мин",
           "kompressornasmeny": "Посменная аренда 8 часов",

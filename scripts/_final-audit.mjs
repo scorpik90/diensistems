@@ -11,6 +11,7 @@ const PAGES = [
   '/arendakompressorov',
   '/arendamanipulatora',
   '/mobilnyegeneratory',
+  '/pes-na-smenu',
   '/kompressornasmeny',
   '/prodazhabu',
   '/tsenyinaarendu',

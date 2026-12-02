@@ -47,6 +47,17 @@ const compressorPressure = (e) => specMax(e, /рабочее давление/i)
 const manipulatorCapacity = (e) => specValue(e, /грузоподъемност|грузоподъёмност/i) ?? e.power ?? null;
 const manipulatorBoom = (e) => specValue(e, /вылет стрелы/i);
 const manipulatorBoard = (e) => specValue(e, /грузоподъ[её]мност\S*\s+борта/i);
+const manipulatorBoardLength = (e) => specValue(e, /габариты борта/i);
+
+/* Типы груза: те же условия, что в lib/filters.ts */
+const CARGO = [
+  { id: 'bytovka', label: 'Перевозка бытовки', match: (e) => (manipulatorBoardLength(e) ?? 0) >= 6 && (manipulatorBoard(e) ?? 0) >= 3 && (manipulatorCapacity(e) ?? 0) >= 3 },
+  { id: 'kirpich', label: 'Перевозка кирпича', match: (e) => (manipulatorBoard(e) ?? 0) >= 8 && (manipulatorCapacity(e) ?? 0) >= 5 },
+  { id: 'plitka', label: 'Перевозка тротуарной плитки', match: (e) => (manipulatorBoardLength(e) ?? 0) >= 3 && (manipulatorBoard(e) ?? 0) >= 5 && (manipulatorCapacity(e) ?? 0) >= 3 },
+  { id: 'container', label: 'Перевозка контейнера', match: (e) => (manipulatorBoardLength(e) ?? 0) >= 6 && (manipulatorBoard(e) ?? 0) >= 3 && (manipulatorCapacity(e) ?? 0) >= 3 },
+  { id: 'kabel', label: 'Перевозка катушки с кабелем', match: (e) => (manipulatorBoardLength(e) ?? 0) >= 5 && (manipulatorBoard(e) ?? 0) >= 5 && (manipulatorCapacity(e) ?? 0) >= 5 },
+  { id: 'oborudovanie', label: 'Перевозка оборудования', match: (e) => (manipulatorBoardLength(e) ?? 0) >= 3 && (manipulatorBoard(e) ?? 0) >= 3 && (manipulatorCapacity(e) ?? 0) >= 3 },
+];
 
 const niceCeil = (v) => {
   if (v <= 0) return v;
@@ -183,6 +194,24 @@ for (const [cat, axes] of Object.entries(AXES)) {
       console.log(`   ✗ бренд без позиций: ${cat} / ${b}`);
     }
   }
+}
+
+/* 6. Типы груза манипуляторов: каждый тип кем-то перевозится,
+      каждая машина подходит хотя бы под один тип. */
+const manipulators = seed.equipment.filter((e) => e.category === 'manipulator');
+console.log(`\n=== manipulator: типы груза (${manipulators.length} позиций) ===`);
+for (const c of CARGO) {
+  const hit = manipulators.filter(c.match);
+  console.log(`  ${c.label.padEnd(32)} ${hit.length} → ${hit.map((e) => e.title.replace('Аренда манипулятора ', '')).join(', ')}`);
+  if (!hit.length) {
+    bad++;
+    console.log(`     ✗ пустой тип груза: ${c.id}`);
+  }
+}
+const noCargo = manipulators.filter((e) => !CARGO.some((c) => c.match(e)));
+if (noCargo.length) {
+  bad++;
+  console.log(`  ✗ не подходит ни под один тип: ${noCargo.map((e) => e.slug).join(', ')}`);
 }
 
 console.log(bad === 0 ? '\n✓ Все проверки фильтров пройдены.' : `\n✗ Проблем: ${bad}`);

@@ -58,6 +58,7 @@ const TITLE_HINTS_FALLBACK: Record<string, string> = {
   dopoborudovanie: 'Шумозащитное ограждение генератора',
   tsenyinaarendu: 'Полный прайс на технику',
   mobilnyegeneratory: 'Мобильные станции 8–400 кВт',
+  'pes-na-smenu': 'смена 8 часов, тариф от 25 000 ₽',
   arendageneratorov: 'Диапазон мощностей и цены',
   arendakompressorov: 'Винтовые компрессоры 5–17 м³/мин',
   kompressornasmeny: 'Посменная аренда 8 часов',
