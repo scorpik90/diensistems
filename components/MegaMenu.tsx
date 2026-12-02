@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { announceCatalogExact } from '@/lib/nav-events';
 
 /**
  * Пункт меню с выпадающим списком.
@@ -10,15 +11,82 @@ import Link from 'next/link';
  * закрывается по Escape или при уходе курсора. Состояние хранится
  * в React, поэтому у ссылки корректные aria-expanded и aria-haspopup.
  *
- * Второй уровень сгруппирован по полю `section` из CMS: каждая секция
- * отдельная колонка с заголовком. Порядок секций — по первому пункту,
- * порядок внутри — порядок `order` из CMS (он уже применён в lib/content).
+ * Второй уровень сгруппирован по полю `section` из CMS: пункты идут
+ * секциями с заголовками, а секции пакуются в колонки не длиннее
+ * шести пунктов. Порядок секций — по первому пункту, порядок внутри —
+ * порядок `order` из CMS (он уже применён в lib/content).
  */
+interface MenuChildLink {
+  href: string;
+  label: string;
+  note?: string | null;
+}
+
 interface MenuLink {
   href: string;
   label: string;
   note?: string | null;
   section?: string | null;
+  /** Третий уровень: мощности каталога, посчитанные по данным CMS */
+  children?: MenuChildLink[] | null;
+}
+
+interface MenuSection {
+  section: string | null;
+  links: MenuLink[];
+}
+
+/** В одной колонке выпадашки — не больше шести пунктов. */
+const MAX_PER_COLUMN = 6;
+
+/**
+ * Разложить пункты по колонкам.
+ *
+ * Сначала пункты собираются в секции по `section`, затем секции пакуются
+ * в колонки подряд: пока суммарно не набралось шести пунктов. Секция
+ * не разрывается, если сама помещается в лимит; слишком длинная секция
+ * режется на несколько колонок с повторением заголовка.
+ */
+function buildColumns(items: MenuLink[]): MenuSection[][] {
+  const sections: MenuSection[] = [];
+  const index = new Map<string, number>();
+  for (const item of items) {
+    const section = item.section?.trim() || null;
+    const key = section ?? '';
+    let at = index.get(key);
+    if (at === undefined) {
+      at = sections.length;
+      index.set(key, at);
+      sections.push({ section, links: [] });
+    }
+    sections[at].links.push(item);
+  }
+
+  const columns: MenuSection[][] = [];
+  let current: MenuSection[] = [];
+  let count = 0;
+  const flush = () => {
+    if (current.length) columns.push(current);
+    current = [];
+    count = 0;
+  };
+
+  for (const sec of sections) {
+    if (sec.links.length > MAX_PER_COLUMN) {
+      flush();
+      for (let i = 0; i < sec.links.length; i += MAX_PER_COLUMN) {
+        columns.push([
+          { section: sec.section, links: sec.links.slice(i, i + MAX_PER_COLUMN) },
+        ]);
+      }
+      continue;
+    }
+    if (count + sec.links.length > MAX_PER_COLUMN) flush();
+    current.push(sec);
+    count += sec.links.length;
+  }
+  flush();
+  return columns;
 }
 
 export default function MegaMenu({
@@ -36,24 +104,8 @@ export default function MegaMenu({
   const wrapRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  /* Секции в порядке появления; пункты без секции идут в одну колонку
-     без заголовка (совместимость со старыми записями CMS). */
-  const columns = useMemo(() => {
-    const result: { section: string | null; links: MenuLink[] }[] = [];
-    const index = new Map<string, number>();
-    for (const item of items) {
-      const section = item.section?.trim() || null;
-      const key = section ?? '';
-      let col = index.get(key);
-      if (col === undefined) {
-        col = result.length;
-        index.set(key, col);
-        result.push({ section, links: [] });
-      }
-      result[col].links.push(item);
-    }
-    return result;
-  }, [items]);
+  /* Колонки не длиннее шести пунктов; внутри — секции с заголовками. */
+  const columns = useMemo(() => buildColumns(items), [items]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -123,19 +175,71 @@ export default function MegaMenu({
 
       <div className="nav__drop" hidden={!open}>
         <div className="nav__drop-cols">
-          {columns.map((col, colIdx) => (
-            <div className="nav__drop-col" key={col.section ?? `col-${colIdx}`}>
-              {col.section && <p className="nav__drop-heading">{col.section}</p>}
-              <ul className="nav__drop-list">
-                {col.links.map((it, i) => (
-                  <li key={`${it.href}-${i}`}>
-                    <Link href={it.href} onClick={() => setOpen(false)}>
-                      <span className="nav__drop-title">{it.label}</span>
-                      {it.note && <span className="nav__drop-note">{it.note}</span>}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+          {columns.map((sections, colIdx) => (
+            <div className="nav__drop-col" key={`col-${colIdx}`}>
+              {sections.map((sec, secIdx) => (
+                <div
+                  className="nav__drop-section"
+                  key={`${sec.section ?? 'plain'}-${colIdx}-${secIdx}`}
+                >
+                  {sec.section && (
+                    <p className="nav__drop-heading">{sec.section}</p>
+                  )}
+                  <ul className="nav__drop-list">
+                    {sec.links.map((it, i) => {
+                      const sub = it.children ?? [];
+                      return (
+                        <li
+                          key={`${it.href}-${i}`}
+                          className={`nav__drop-item${sub.length ? ' nav__drop-item--sub' : ''}`}
+                        >
+                          <Link
+                            href={it.href}
+                            onClick={() => setOpen(false)}
+                            className={sub.length ? 'nav__drop-link nav__drop-link--sub' : undefined}
+                          >
+                            <span className="nav__drop-title">{it.label}</span>
+                            {it.note && <span className="nav__drop-note">{it.note}</span>}
+                            {sub.length > 0 && (
+                              <svg
+                                className="nav__sub-chev"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                aria-hidden="true"
+                              >
+                                <path d="m9 6 6 6-6 6" />
+                              </svg>
+                            )}
+                          </Link>
+
+                          {sub.length > 0 && (
+                            <ul className="nav__sub">
+                              {sub.map((child, ci) => (
+                                <li key={`${child.href}-${ci}`}>
+                                  <Link
+                                    href={child.href}
+                                    onClick={() => {
+                                      announceCatalogExact(child.href);
+                                      setOpen(false);
+                                    }}
+                                  >
+                                    <span className="nav__sub-title">{child.label}</span>
+                                    {child.note && (
+                                      <span className="nav__sub-note">{child.note}</span>
+                                    )}
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
             </div>
           ))}
         </div>

@@ -69,6 +69,13 @@ export interface ContentBlock {
   isActive?: boolean;
 }
 
+/** Пункт третьего уровня меню — конкретная мощность или модель */
+export interface MenuChildLink {
+  label: string;
+  href: string;
+  note?: string | null;
+}
+
 /** Пункт меню из CMS */
 export interface MenuItem {
   group:
@@ -87,6 +94,8 @@ export interface MenuItem {
   section?: string | null;
   order?: number;
   isActive?: boolean;
+  /** Третий уровень: считается по каталогу, в CMS не хранится */
+  children?: MenuChildLink[];
 }
 
 

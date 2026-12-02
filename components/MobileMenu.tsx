@@ -14,9 +14,18 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
+import { announceCatalogExact } from '@/lib/nav-events';
 import { IconClose, IconMenu } from './icons';
 
-type MobileLink = { href: string; label: string; note?: string | null; section?: string | null };
+type MobileChildLink = { href: string; label: string; note?: string | null };
+
+type MobileLink = {
+  href: string;
+  label: string;
+  note?: string | null;
+  section?: string | null;
+  children?: MobileChildLink[] | null;
+};
 
 /** Сгруппировать пункты по `section`, сохранив порядок появления. */
 function groupBySection(items: MobileLink[]): { section: string | null; items: MobileLink[] }[] {
@@ -44,7 +53,7 @@ export default function MobileMenu({
   labels,
 }: {
   nav: { href: string; label: string }[];
-  tech?: { href: string; label: string; note?: string | null; section?: string | null }[];
+  tech?: MobileLink[];
   phone: string;
   phoneRaw: string;
   /** Подписи из CMS */
@@ -52,6 +61,8 @@ export default function MobileMenu({
 }) {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  /** Какой пункт третьего уровня раскрыт (по адресу родителя) */
+  const [expanded, setExpanded] = useState<string | null>(null);
 
   const t = (key: string, fallback: string) => labels?.[key] || fallback;
 
@@ -113,14 +124,68 @@ export default function MobileMenu({
                   <p className="mnav__subtitle">{group.section}</p>
                 )}
                 <ul className="mnav__list mnav__list--sub">
-                  {group.items.map((item) => (
-                    <li key={item.href}>
-                      <Link href={item.href} onClick={() => setOpen(false)}>
-                        {item.label}
-                        <span aria-hidden="true">›</span>
-                      </Link>
-                    </li>
-                  ))}
+                  {group.items.map((item) => {
+                    const children = item.children ?? [];
+                    const isOpen = expanded === item.href;
+
+                    if (!children.length) {
+                      return (
+                        <li key={item.href}>
+                          <Link href={item.href} onClick={() => setOpen(false)}>
+                            {item.label}
+                            <span aria-hidden="true">›</span>
+                          </Link>
+                        </li>
+                      );
+                    }
+
+                    return (
+                      <li key={item.href} className="mnav__item">
+                        <div className="mnav__row">
+                          <Link href={item.href} onClick={() => setOpen(false)}>
+                            {item.label}
+                          </Link>
+                          <button
+                            type="button"
+                            className="mnav__toggle"
+                            aria-expanded={isOpen}
+                            aria-label={
+                              isOpen
+                                ? `Свернуть: ${item.label}`
+                                : `Показать мощности: ${item.label}`
+                            }
+                            onClick={() => setExpanded(isOpen ? null : item.href)}
+                          >
+                            <span aria-hidden="true">›</span>
+                          </button>
+                        </div>
+
+                        {isOpen && (
+                          <ul className="mnav__list mnav__list--deep">
+                            {children.map((child) => (
+                              <li key={child.href}>
+                                <Link
+                                  href={child.href}
+                                  onClick={() => {
+                                    announceCatalogExact(child.href);
+                                    setOpen(false);
+                                  }}
+                                >
+                                  <span>
+                                    {child.label}
+                                    {child.note && (
+                                      <span className="mnav__deep-note">{child.note}</span>
+                                    )}
+                                  </span>
+                                  <span aria-hidden="true">›</span>
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             ))}

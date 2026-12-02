@@ -153,7 +153,12 @@ async function reset(collection, matchKey) {
 
   /* Ручные страницы (аудитории, документы, сервис) лежат отдельными
      файлами и наполняются как юридические документы. */
-  const manualFiles = ['audience-pages.json', 'service-pages.json', 'pes-page.json'];
+  const manualFiles = [
+    'audience-pages.json',
+    'service-pages.json',
+    'pes-page.json',
+    'accessory-pages.json',
+  ];
   const manualPages = [];
   for (const file of manualFiles) {
     try {

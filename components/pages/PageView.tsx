@@ -305,7 +305,7 @@ export default async function PageView({
                 {(page.kind === 'price' ||
                   page.kind === 'cases' ||
                   page.kind === 'articles' ||
-                  ['dostavka', 'prodazhatopliva', 'dopoborudovanie'].includes(page.slug)) && (
+                  ['dostavka', 'prodazhatopliva'].includes(page.slug)) && (
                   <h2 className="section__h2">
                     {page.kind === 'price'
                       ? b.h2Prices

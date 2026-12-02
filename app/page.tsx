@@ -147,7 +147,7 @@ export default async function HomePage() {
               <p className="hero__lead">{hero.lead as string}</p>
 
               <div className="hero__actions">
-                <Link className="btn btn--lg" href="#calc">
+                <Link className="btn btn--lg hero__calc-link" href="#calc">
                   {hero.btnPrimary as string}
                 </Link>
                 <Link className="btn btn--lg btn--ghost-light" href="/arendageneratorov">

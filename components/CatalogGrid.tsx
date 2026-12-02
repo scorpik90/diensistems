@@ -27,6 +27,7 @@ import { money, modelsLabel } from '@/lib/format';
 import MediaPlaceholder from '@/components/MediaPlaceholder';
 import CmsImage from '@/components/CmsImage';
 import { sortByPriority } from '@/lib/sort';
+import { CATALOG_EXACT_EVENT } from '@/lib/nav-events';
 import {
   buildAxes,
   cargoOptionsFor,
@@ -175,6 +176,9 @@ export default function CatalogGrid({
   const [brand, setBrand] = useState<string | null>(null);
   /* Выбранный тип груза — только у манипуляторов */
   const [cargo, setCargo] = useState<string | null>(null);
+  /* Точная мощность из третьего уровня меню: ?exact=9.
+     Отдельно от диапазонов, чтобы не менять привычные чипы фильтра. */
+  const [exact, setExact] = useState<number | null>(null);
 
   /* Оси фильтра — свои для каждой категории */
   const axes = useMemo(() => buildAxes(category, equipment), [category, equipment]);
@@ -194,8 +198,23 @@ export default function CatalogGrid({
     const q = new URLSearchParams(window.location.search);
     const b = q.get('brand');
     if (b) setBrand(b);
+
+    /* Точный фильтр из третьего уровня меню. Проверяем, что такая
+       мощность/производительность есть в каталоге. */
+    const rawExact = q.get('exact');
+    const exactValue = rawExact != null ? Number(rawExact.replace(',', '.')) : null;
+    const hasExact =
+      exactValue != null &&
+      Number.isFinite(exactValue) &&
+      !!axes[0] &&
+      equipment.some((e) => axes[0].value(e) === exactValue);
+    if (hasExact) setExact(exactValue);
+
     const next: Record<string, string | null> = {};
     for (const axis of axes) {
+      /* Точный фильтр и диапазон по одной оси несовместимы: ссылка
+         с ?exact= имеет приоритет. */
+      if (hasExact && axis.id === axes[0]?.id) continue;
       const value = q.get(axis.id);
       /* Невалидный параметр из старой ссылки игнорируем, а не показываем
          пустой каталог без подсвеченного фильтра. */
@@ -208,12 +227,31 @@ export default function CatalogGrid({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /* Переход по третьему уровню меню на той же странице каталога:
+     Next не перемонтирует компонент, поэтому точный фильтр приходит
+     событием от ссылки, а не только из адресной строки. */
+  useEffect(() => {
+    const onExact = (e: Event) => {
+      const value = (e as CustomEvent<{ value?: number }>).detail?.value;
+      if (value == null || !Number.isFinite(value)) return;
+      if (!axes[0] || !equipment.some((item) => axes[0].value(item) === value)) return;
+      setExact(value);
+      setSelected((prev) => {
+        if (!axes[0]) return prev;
+        return { ...prev, [axes[0].id]: null };
+      });
+    };
+    window.addEventListener(CATALOG_EXACT_EVENT, onExact);
+    return () => window.removeEventListener(CATALOG_EXACT_EVENT, onExact);
+  }, [axes, equipment]);
+
   /* Держим адрес в актуальном состоянии, чтобы фильтром можно было
      поделиться и чтобы работала кнопка «назад» после перехода по ссылке. */
   const syncUrl = (
     nextBrand: string | null,
     nextSelected: Record<string, string | null>,
-    nextCargo: string | null
+    nextCargo: string | null,
+    nextExact: number | null
   ) => {
     const q = new URLSearchParams(window.location.search);
     if (nextBrand) q.set('brand', nextBrand);
@@ -225,6 +263,8 @@ export default function CatalogGrid({
     }
     if (nextCargo) q.set('cargo', nextCargo);
     else q.delete('cargo');
+    if (nextExact != null) q.set('exact', String(nextExact));
+    else q.delete('exact');
     const search = q.toString();
     window.history.replaceState(
       null,
@@ -236,24 +276,36 @@ export default function CatalogGrid({
   const chooseRange = (axisId: string, next: string | null) => {
     const updated = { ...selected, [axisId]: next };
     setSelected(updated);
-    syncUrl(brand, updated, cargo);
+    /* Выбор диапазона по основной оси снимает точный фильтр */
+    const keepExact = axisId === axes[0]?.id ? null : exact;
+    setExact(keepExact);
+    syncUrl(brand, updated, cargo, keepExact);
   };
 
   const chooseBrand = (next: string | null) => {
     setBrand(next);
-    syncUrl(next, selected, cargo);
+    syncUrl(next, selected, cargo, exact);
   };
 
   const chooseCargo = (next: string | null) => {
     setCargo(next);
-    syncUrl(brand, selected, next);
+    syncUrl(brand, selected, next, exact);
+  };
+
+  const chooseExact = (next: number | null) => {
+    setExact(next);
+    const updated = { ...selected };
+    if (axes[0]) updated[axes[0].id] = null;
+    setSelected(updated);
+    syncUrl(brand, updated, cargo, next);
   };
 
   const resetFilters = () => {
     setBrand(null);
     setSelected({});
     setCargo(null);
-    syncUrl(null, {}, null);
+    setExact(null);
+    syncUrl(null, {}, null, null);
   };
 
   const brands = useMemo(() => {
@@ -286,6 +338,16 @@ export default function CatalogGrid({
     );
   }, [cargoOptions]);
 
+  /* Если точного значения больше нет в каталоге — снимаем фильтр */
+  useEffect(() => {
+    setExact((prev) => {
+      if (prev == null) return prev;
+      const axis = axes[0];
+      if (!axis) return null;
+      return equipment.some((e) => axis.value(e) === prev) ? prev : null;
+    });
+  }, [axes, equipment]);
+
   const shown = useMemo(() => {
     let list = sortByPriority(equipment);
     if (brand) list = list.filter((e) => e.brand === brand);
@@ -301,6 +363,11 @@ export default function CatalogGrid({
       list = list.filter((e) => inRange(axis.value(e), range));
     }
 
+    /* Точная мощность/производительность из третьего уровня меню */
+    if (exact != null && axes[0]) {
+      list = list.filter((e) => axes[0].value(e) === exact);
+    }
+
     /* Тип груза — отдельное условие: позиция должна уметь перевезти
        именно этот груз по грузоподъёмности и длине борта. */
     if (cargo) {
@@ -309,7 +376,7 @@ export default function CatalogGrid({
     }
 
     return limit ? list.slice(0, limit) : list;
-  }, [equipment, selected, brand, limit, axes, cargo, cargoOptions]);
+  }, [equipment, selected, brand, limit, axes, cargo, cargoOptions, exact]);
 
   const rangeAria = (title: string) =>
     (labels.filterRangeAria || 'Фильтр: {title}').replace('{title}', title);
@@ -334,11 +401,22 @@ export default function CatalogGrid({
                   <button
                     type="button"
                     className="chip"
-                    aria-pressed={!selected[axis.id]}
+                    aria-pressed={!selected[axis.id] && !(exact != null && axis.id === axes[0]?.id)}
                     onClick={() => chooseRange(axis.id, null)}
                   >
                     {axis.allLabel}
                   </button>
+                  {exact != null && axis.id === axes[0]?.id && (
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={true}
+                      title="Сбросить точный фильтр"
+                      onClick={() => chooseExact(null)}
+                    >
+                      {String(exact).replace('.', ',')} {axis.unit}
+                    </button>
+                  )}
                   {axis.ranges.map((r) => (
                     <button
                       key={r.id}

@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { cache } from 'react';
 import { Content } from '@/lib/content';
+import { attachMenuChildren } from '@/lib/menu-children';
 import type {
   Article,
   CaseStudy,
@@ -166,9 +167,12 @@ function mapCases(list: CaseStudy[], mediaBase: string): CaseStudy[] {
 function buildContent(
   blocks: ContentBlock[],
   menu: MenuItem[],
-  categories: Category[]
+  categories: Category[],
+  equipment: Equipment[]
 ): Content {
-  const content = new Content(blocks, menu);
+  /* Третий уровень меню считается по каталогу, а не хранится в CMS:
+     так список мощностей не расходится с реальным парком. */
+  const content = new Content(blocks, attachMenuChildren(menu, equipment));
   const cats: Record<string, Record<string, unknown>> = {};
   for (const c of categories) {
     cats[c.id] = {
@@ -254,10 +258,10 @@ class StrapiCMS implements CMSProvider {
     return mapCategories(list, this.mediaBase);
   }
 
-  private async equipment(): Promise<Equipment[]> {
-    const categories = await this.getCategories();
+  private async equipment(categories?: Category[]): Promise<Equipment[]> {
+    const cats = categories ?? (await this.getCategories());
     const list = await this.fetchList<Equipment>('/equipment?pagination[pageSize]=200&populate=*');
-    return mapEquipment(list, categories, this.mediaBase);
+    return mapEquipment(list, cats, this.mediaBase);
   }
 
   async getEquipment() {
@@ -342,7 +346,8 @@ class StrapiCMS implements CMSProvider {
       this.getMenuItems(),
       this.getCategories(),
     ]);
-    return buildContent(blocks, menu, categories);
+    const equipment = await this.equipment(categories);
+    return buildContent(blocks, menu, categories, equipment);
   }
 }
 
@@ -483,7 +488,12 @@ class SnapshotCMS implements CMSProvider {
       this.getMenuItems(),
       this.getCategories(),
     ]);
-    return buildContent(blocks, menu, categories);
+    const equipment = mapEquipment(
+      this.records()?.equipment ?? [],
+      categories,
+      this.mediaBase
+    );
+    return buildContent(blocks, menu, categories, equipment);
   }
 }
 
