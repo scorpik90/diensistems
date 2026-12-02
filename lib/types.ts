@@ -83,6 +83,8 @@ export interface MenuItem {
   label: string;
   href: string;
   note?: string | null;
+  /** Подзаголовок группы во втором уровне меню (например, «По типу груза») */
+  section?: string | null;
   order?: number;
   isActive?: boolean;
 }

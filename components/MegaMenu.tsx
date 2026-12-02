@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 
 /**
@@ -9,7 +9,18 @@ import Link from 'next/link';
  * Открывается при наведении мышью и при фокусе с клавиатуры,
  * закрывается по Escape или при уходе курсора. Состояние хранится
  * в React, поэтому у ссылки корректные aria-expanded и aria-haspopup.
+ *
+ * Второй уровень сгруппирован по полю `section` из CMS: каждая секция
+ * отдельная колонка с заголовком. Порядок секций — по первому пункту,
+ * порядок внутри — порядок `order` из CMS (он уже применён в lib/content).
  */
+interface MenuLink {
+  href: string;
+  label: string;
+  note?: string | null;
+  section?: string | null;
+}
+
 export default function MegaMenu({
   label,
   href,
@@ -18,12 +29,31 @@ export default function MegaMenu({
 }: {
   label: string;
   href: string;
-  items: { href: string; label: string; note?: string | null }[];
+  items: MenuLink[];
   active?: string;
 }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  /* Секции в порядке появления; пункты без секции идут в одну колонку
+     без заголовка (совместимость со старыми записями CMS). */
+  const columns = useMemo(() => {
+    const result: { section: string | null; links: MenuLink[] }[] = [];
+    const index = new Map<string, number>();
+    for (const item of items) {
+      const section = item.section?.trim() || null;
+      const key = section ?? '';
+      let col = index.get(key);
+      if (col === undefined) {
+        col = result.length;
+        index.set(key, col);
+        result.push({ section, links: [] });
+      }
+      result[col].links.push(item);
+    }
+    return result;
+  }, [items]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -92,16 +122,23 @@ export default function MegaMenu({
       </Link>
 
       <div className="nav__drop" hidden={!open}>
-        <ul className="nav__drop-list">
-          {items.map((it) => (
-            <li key={it.href}>
-              <Link href={it.href} onClick={() => setOpen(false)}>
-                <span className="nav__drop-title">{it.label}</span>
-                {it.note && <span className="nav__drop-note">{it.note}</span>}
-              </Link>
-            </li>
+        <div className="nav__drop-cols">
+          {columns.map((col, colIdx) => (
+            <div className="nav__drop-col" key={col.section ?? `col-${colIdx}`}>
+              {col.section && <p className="nav__drop-heading">{col.section}</p>}
+              <ul className="nav__drop-list">
+                {col.links.map((it, i) => (
+                  <li key={`${it.href}-${i}`}>
+                    <Link href={it.href} onClick={() => setOpen(false)}>
+                      <span className="nav__drop-title">{it.label}</span>
+                      {it.note && <span className="nav__drop-note">{it.note}</span>}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
-        </ul>
+        </div>
       </div>
     </div>
   );

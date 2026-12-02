@@ -847,6 +847,7 @@ export interface ApiMenuItemMenuItem extends Struct.CollectionTypeSchema {
     note: Schema.Attribute.Text;
     order: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
     publishedAt: Schema.Attribute.DateTime;
+    section: Schema.Attribute.String;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;

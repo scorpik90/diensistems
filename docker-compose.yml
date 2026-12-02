@@ -59,6 +59,9 @@ services:
       # Токен нужен скриптам переноса контента и экспорта снимка,
       # которые выполняются внутри этого контейнера
       STRAPI_TOKEN: ${STRAPI_TOKEN}
+      # После правки меню/текста CMS дёргает сайт, чтобы сбросить ISR-кэш
+      WEB_REVALIDATE_URL: http://web:3000/api/revalidate
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET}
     volumes:
       # Загруженные в CMS файлы живут отдельно от контейнера
       - strapi-uploads:/app/public/uploads
@@ -98,6 +101,8 @@ services:
       STRAPI_WRITE_TOKEN: ${STRAPI_WRITE_TOKEN}
       # Публичный адрес сайта — для canonical, sitemap и OpenGraph
       SITE_URL: ${SITE_URL}
+      # Секрет для /api/revalidate: CMS дёргает его после правок
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET}
     volumes:
       # Резервные заявки (когда CMS недоступна) пишутся в каталог на хосте:
       # раньше они оставались внутри контейнера и пропадали при пересборке

@@ -16,6 +16,26 @@ import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import { IconClose, IconMenu } from './icons';
 
+type MobileLink = { href: string; label: string; note?: string | null; section?: string | null };
+
+/** Сгруппировать пункты по `section`, сохранив порядок появления. */
+function groupBySection(items: MobileLink[]): { section: string | null; items: MobileLink[] }[] {
+  const groups: { section: string | null; items: MobileLink[] }[] = [];
+  const index = new Map<string, number>();
+  for (const item of items) {
+    const section = item.section?.trim() || null;
+    const key = section ?? '';
+    let at = index.get(key);
+    if (at === undefined) {
+      at = groups.length;
+      index.set(key, at);
+      groups.push({ section, items: [] });
+    }
+    groups[at].items.push(item);
+  }
+  return groups;
+}
+
 export default function MobileMenu({
   nav,
   tech,
@@ -24,7 +44,7 @@ export default function MobileMenu({
   labels,
 }: {
   nav: { href: string; label: string }[];
-  tech?: { href: string; label: string; note?: string | null }[];
+  tech?: { href: string; label: string; note?: string | null; section?: string | null }[];
   phone: string;
   phoneRaw: string;
   /** Подписи из CMS */
@@ -80,23 +100,30 @@ export default function MobileMenu({
           ))}
         </ul>
 
-        {/* Остальная техника и услуги — отдельным блоком,
-            на десктопе они раскрываются по наведению на «Генераторы» */}
+        {/* Остальная техника и услуги — отдельным блоком, сгруппированным
+            по секциям, как выпадающее меню на десктопе */}
         {tech && tech.length > 0 && (
           <>
             <p className="mnav__title" style={{ marginTop: 18 }}>
               {t('techTitle', 'Другая техника и услуги')}
             </p>
-            <ul className="mnav__list mnav__list--sub">
-              {tech.map((t) => (
-                <li key={t.href}>
-                  <Link href={t.href} onClick={() => setOpen(false)}>
-                    {t.label}
-                    <span aria-hidden="true">›</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            {groupBySection(tech).map((group, i) => (
+              <div className="mnav__group" key={group.section ?? `g-${i}`}>
+                {group.section && (
+                  <p className="mnav__subtitle">{group.section}</p>
+                )}
+                <ul className="mnav__list mnav__list--sub">
+                  {group.items.map((item) => (
+                    <li key={item.href}>
+                      <Link href={item.href} onClick={() => setOpen(false)}>
+                        {item.label}
+                        <span aria-hidden="true">›</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </>
         )}
 

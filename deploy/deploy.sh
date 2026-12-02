@@ -99,6 +99,8 @@ STRAPI_ADMIN_JWT_SECRET=$(gen)
 STRAPI_TOKEN=$(gen)
 # Токен API для записи — им сайт сохраняет заявки в CMS
 STRAPI_WRITE_TOKEN=$(gen)
+# Общий секрет сайта и CMS: после правок CMS сбрасывает кэш через /api/revalidate
+REVALIDATE_SECRET=$(gen)
 EOF
 
   ok "Создан .env со случайными секретами"

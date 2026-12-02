@@ -70,9 +70,23 @@ export default function CalcWidget({
   const [idx, setIdx] = useState(2);
   const [days, setDays] = useState(30);
 
-  const scale = useMemo(() => models.map((m) => m.kW), [models]);
+  /* Модели всегда по возрастанию мощности: от этого зависит и шкала,
+     и выбор минимальной позиции. */
+  const sorted = useMemo(() => [...models].sort((a, b) => a.kW - b.kW), [models]);
 
   const headroom = tasks.find((t) => t.value === task)?.headroom ?? 0;
+
+  /* Шкала — не мощности моделей, а нагрузка, которую каждая модель
+     покрывает с учётом запаса сценария. Раньше шкала начиналась с
+     мощности младшей модели (8 кВт), и при запасе +20 % калькулятор
+     сразу перескакивал на 16 кВт: младшую модель нельзя было выбрать.
+     Теперь минимальная позиция — это 8 / 1,2 ≈ 6 кВт, и ей соответствует
+     та же младшая модель. */
+  const loadFactor = 1 + headroom / 100;
+  const scale = useMemo(
+    () => sorted.map((m) => Math.max(1, Math.floor(m.kW / loadFactor))),
+    [sorted, loadFactor]
+  );
   /* Подсказка о запасе — своя у каждого сценария */
   const taskHint = tasks.find((t) => t.value === task)?.hint;
   const powerHint =
@@ -82,11 +96,12 @@ export default function CalcWidget({
     );
 
   const result = useMemo(() => {
-    const kW = scale[idx];
-    /* Запас мощности: из настроек сценария (стройка +20 %, мероприятие +50 %) */
-    const need = kW * (1 + headroom / 100);
-    let found = models[models.length - 1];
-    for (const m of models) {
+    /* Нагрузка выбранной позиции + запас сценария. Благодаря округлению
+       вниз потребность не превышает мощность соответствующей модели,
+       поэтому младшая позиция выбирает именно 8 кВт. */
+    const need = (scale[idx] ?? sorted[0]?.kW ?? 0) * loadFactor;
+    let found = sorted[sorted.length - 1];
+    for (const m of sorted) {
       if (m.kW >= need) {
         found = m;
         break;
@@ -95,7 +110,7 @@ export default function CalcWidget({
     const discount = days >= discountFromDays ? discountPercent / 100 : 0;
     const perDay = Math.round(found.pricePerDay * (1 - discount));
     return { model: found, perDay, total: perDay * days, discount: discount > 0 };
-  }, [idx, days, task, models, scale, discountFromDays, discountPercent, headroom]);
+  }, [idx, days, sorted, scale, discountFromDays, discountPercent, loadFactor]);
 
   const fill = (idx / (scale.length - 1)) * 100;
 

@@ -10,8 +10,10 @@
  *   3) создаёт коллекцию «Пункт меню» (шапка, мега-меню, подвал);
  *   4) переносит тексты категорий: краткий ответ, факты, FAQ, состав аренды.
  *
- * Идемпотентно: повторный прогон обновляет существующие записи,
- * лишние не создаёт. Медиатека при повторе переиспользуется по имени файла.
+ * Идемпотентно и неразрушающе: повторный прогон не затирает ручные
+ * правки в CMS — заполняются только пустые поля. Принудительно вернуть
+ * меню или тексты к cms-content.json можно флагами --reset-menu
+ * и --reset-blocks. Медиатека при повторе переиспользуется по имени файла.
  */
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
@@ -23,6 +25,16 @@ const ROOT = path.resolve(__dirname, '..');
 
 const STRAPI_URL = (process.env.STRAPI_URL ?? 'http://127.0.0.1:1337').replace(/\/$/, '');
 const TOKEN = process.env.STRAPI_TOKEN;
+
+/*
+ * По умолчанию импорт неразрушающий: ручные правки в CMS (переименования,
+ * isActive=false, новые пункты) переживают повторный прогон. Принудительно
+ * откатить коллекцию к cms-content.json можно явными флагами.
+ */
+const FORCE = {
+  menu: process.argv.includes('--reset-menu'),
+  blocks: process.argv.includes('--reset-blocks'),
+};
 
 if (!TOKEN) {
   console.error('Нужен STRAPI_TOKEN.');
@@ -79,18 +91,48 @@ async function findUploaded(name) {
   const first = Array.isArray(res) ? res[0] : res?.[0];
   return first?.id ?? null;
 }
-async function upsert(collection, attrs, matchKey, matchValue) {
-  const res = await api(
-    `/api/${collection}?filters[${matchKey}][$eq]=${encodeURIComponent(matchValue)}&pagination[pageSize]=1`
-  );
-  const existing = res?.data?.[0] ?? null;
-  if (existing) {
-    const docId = existing.documentId ?? existing.id;
-    await api(`/api/${collection}/${docId}`, 'PUT', { data: attrs });
+/**
+ * Найти запись по одному или нескольким равенствам.
+ */
+async function findOne(collection, filters) {
+  const qs = Object.entries(filters)
+    .map(([key, value]) => `filters[${key}][$eq]=${encodeURIComponent(value)}`)
+    .join('&');
+  const res = await api(`/api/${collection}?${qs}&pagination[pageSize]=1`);
+  return res?.data?.[0] ?? null;
+}
+
+/**
+ * Создать запись или аккуратно дополнить существующую.
+ *
+ * CMS — источник правды: ручные правки редактора не должны откатываться
+ * повторным импортом. Поэтому по умолчанию заполняются только пустые
+ * поля, а существующие значения (label, note, section, isActive, тексты)
+ * остаются как есть. Полная перезапись — только с флагом --reset-*.
+ */
+async function mergeItem(collection, attrs, filters, { force = false } = {}) {
+  const existing = await findOne(collection, filters);
+  if (!existing) {
+    await api(`/api/${collection}`, 'POST', { data: attrs });
+    return 'created';
+  }
+  if (force) {
+    await api(`/api/${collection}/${existing.documentId ?? existing.id}`, 'PUT', { data: attrs });
     return 'updated';
   }
-  await api(`/api/${collection}`, 'POST', { data: attrs });
-  return 'created';
+  const patch = {};
+  for (const [key, value] of Object.entries(attrs)) {
+    const current = existing[key];
+    const empty =
+      current === undefined ||
+      current === null ||
+      current === '' ||
+      (Array.isArray(current) && current.length === 0);
+    if (empty && value !== undefined && value !== null) patch[key] = value;
+  }
+  if (Object.keys(patch).length === 0) return 'skipped';
+  await api(`/api/${collection}/${existing.documentId ?? existing.id}`, 'PUT', { data: patch });
+  return 'merged';
 }
 
 /** Полная очистка коллекции */
@@ -204,10 +246,10 @@ console.log(`  логотипы и фон: ${Object.keys(brandMedia).length}`);
 /* ── 2. Текстовые блоки ─────────────────────────────────────────────── */
 
 console.log('\n── Текстовые блоки ──');
-const removed = await reset('content-blocks');
-let blocks = 0;
+const removed = FORCE.blocks ? await reset('content-blocks') : 0;
+const blockStats = { created: 0, merged: 0, updated: 0, skipped: 0 };
 for (const b of content.blocks) {
-  await upsert(
+  const status = await mergeItem(
     'content-blocks',
     {
       key: b.key,
@@ -219,52 +261,63 @@ for (const b of content.blocks) {
       order: b.order ?? 0,
       isActive: b.isActive ?? true,
     },
-    'key',
-    b.key
+    { key: b.key },
+    { force: FORCE.blocks }
   );
-  blocks++;
+  blockStats[status]++;
 }
-console.log(`  удалено старых: ${removed}, записано: ${blocks}`);
+console.log(
+  `  удалено старых: ${removed}, создано: ${blockStats.created}, ` +
+    `дополнено: ${blockStats.merged}, перезаписано: ${blockStats.updated}, ` +
+    `без изменений: ${blockStats.skipped}`
+);
 
 /* ── 3. Пункты меню ─────────────────────────────────────────────────── */
 
 console.log('\n── Пункты меню ──');
-const removedMenu = await reset('menu-items');
-let menus = 0;
+const removedMenu = FORCE.menu ? await reset('menu-items') : 0;
+const menuStats = { created: 0, merged: 0, updated: 0, skipped: 0 };
 for (const m of content.menu) {
-  await upsert(
+  const status = await mergeItem(
     'menu-items',
     {
       group: m.group,
       label: m.label,
       href: m.href,
       note: m.note || null,
+      section: m.section || null,
       order: m.order ?? 0,
       isActive: m.isActive ?? true,
     },
-    'id',
-    `${m.group}:${m.href}`
+    { group: m.group, href: m.href },
+    { force: FORCE.menu }
   );
-  menus++;
+  menuStats[status]++;
 }
-console.log(`  удалено старых: ${removedMenu}, записано: ${menus}`);
+console.log(
+  `  удалено старых: ${removedMenu}, создано: ${menuStats.created}, ` +
+    `дополнено: ${menuStats.merged}, перезаписано: ${menuStats.updated}, ` +
+    `без изменений: ${menuStats.skipped}`
+);
 
 /* ── 4. Категории: тексты страницы ──────────────────────────────────── */
 
 console.log('\n── Тексты категорий ──');
+/* Категории не сбрасываем: в CMS есть поля (label, slug, image, SEO),
+   которых нет в cms-content.json. */
 for (const cat of content.categories ? Object.entries(content.categories) : []) {
   const [key, c] = cat;
-  await upsert(
+  await mergeItem(
     'categories',
     {
+      key,
       answer: c.answer ?? null,
       facts: c.facts ?? null,
       includes: c.includes ?? null,
       includesNote: c.includesNote ?? null,
       faq: c.faq ?? null,
     },
-    'key',
-    key
+    { key }
   );
   console.log(`  ${key}: ответ, факты, состав, FAQ`);
 }
