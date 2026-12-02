@@ -107,7 +107,7 @@
       "group": "header",
       "title": "Шапка",
       "items": {
-        "logoSub": "Аренда ДГУ с {foundedYear}",
+        "logoSub": "Питаем ваш бизнес",
         "logoAria": "— на главную",
         "navAria": "Основная навигация",
         "phoneAria": "Позвонить {phone}",
@@ -136,7 +136,7 @@
       "title": "Подвал",
       "items": {
         "about": "Собственный парк дизельных электростанций AIRMAN, DENYO и Cummins на {fleetMW} МВт. Аренда, доставка, ТО и круглосуточная поддержка по Москве и Московской области.",
-        "logoSub": "Аренда ДГУ с {foundedYear}",
+        "logoSub": "Питаем ваш бизнес",
         "servicesTitle": "Услуги",
         "companyTitle": "Компания",
         "contactsTitle": "Контакты",

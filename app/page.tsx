@@ -8,7 +8,6 @@ import SiteFooter from '@/components/SiteFooter';
 import CalcWidget from '@/components/CalcWidget';
 import LeadForm from '@/components/LeadForm';
 import Faq from '@/components/Faq';
-import MediaPlaceholder from '@/components/MediaPlaceholder';
 import CmsImage from '@/components/CmsImage';
 import YandexRatingBadge from '@/components/YandexRatingBadge';
 import CatalogGrid, { Card as CatalogCard } from '@/components/CatalogGrid';
@@ -50,11 +49,10 @@ const ADV_ICON: Record<string, (p: { className?: string }) => React.ReactElement
 
 export default async function HomePage() {
   const cms = getCMS();
-  const [settings, generators, cases, categories, reviews, allEquipment, content] =
+  const [settings, generators, categories, reviews, allEquipment, content] =
     await Promise.all([
       cms.getSettings(),
       cms.getEquipmentByCategory('generator'),
-      cms.getCases(),
       cms.getCategories(),
       cms.getReviews(),
       cms.getEquipment(),
@@ -101,7 +99,6 @@ export default async function HomePage() {
   const process = content.o('home.process', tokens);
   const advantages = content.o('home.advantages', tokens);
   const tariffsBlk = content.o('home.tariffs', tokens);
-  const casesBlk = content.o('home.cases', tokens);
   const trust = content.o('home.trust', tokens);
   const faqBlk = content.o('home.faq', tokens);
   const leadBlk = content.o('home.lead', tokens);
@@ -123,7 +120,7 @@ export default async function HomePage() {
     <>
       <SiteHeader settings={settings} content={content} tokens={tokens} />
 
-      <main id="main">
+      <main id="main" className="home">
         {/* ─── HERO + калькулятор ─── */}
         <section className="hero">
           <div className="hero__bg" aria-hidden="true">
@@ -323,45 +320,6 @@ export default async function HomePage() {
                   </div>
                 </article>
               ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ─── Объекты ─── */}
-        <section className="section" id="cases">
-          <div className="container">
-            <div className="head">
-              <span className="head__eyebrow">{casesBlk.eyebrow as string}</span>
-              <h2>{casesBlk.title as string}</h2>
-              <p>{casesBlk.lead as string}</p>
-            </div>
-            <div className="cases">
-              {cases.slice(0, 6).map((c) => {
-                return (
-                  <Link className="case" href={`/${c.slug}`} key={c.slug}>
-                    <div className="case__media">
-                      {c.image ? (
-                        <CmsImage image={c.image} alt={c.imageAlt || c.title} width={400} height={300} />
-                      ) : (
-                        <MediaPlaceholder
-                          kind="case"
-                          title={c.title}
-                          subtitle={casesBlk.placeholder as string}
-                        />
-                      )}
-                    </div>
-                    <div className="case__overlay" />
-                    <div className="case__body">
-                      {c.kW && <span className="case__meta">{c.kW} кВт</span>}
-                      <h3 className="case__title">{c.title}</h3>
-                      <span className="case__link">
-                        {casesBlk.cta as string}
-                        <IconArrow />
-                      </span>
-                    </div>
-                  </Link>
-                );
-              })}
             </div>
           </div>
         </section>
