@@ -27,7 +27,7 @@ import { money, modelsLabel } from '@/lib/format';
 import MediaPlaceholder from '@/components/MediaPlaceholder';
 import CmsImage from '@/components/CmsImage';
 import { sortByPriority } from '@/lib/sort';
-import { CATALOG_EXACT_EVENT } from '@/lib/nav-events';
+import { CATALOG_QUERY_EVENT } from '@/lib/nav-events';
 import {
   buildAxes,
   cargoOptionsFor,
@@ -35,9 +35,56 @@ import {
   inRange,
   pickSpecs,
   type CargoOption,
+  type FilterAxis,
   type FilterRange,
 } from '@/lib/filters';
 import type { CategoryId, Equipment } from '@/lib/types';
+
+/**
+ * Разобрать фильтры из параметров адреса.
+ *
+ * Одна функция и для первой загрузки страницы, и для перехода по меню
+ * на той же странице: правила должны совпадать, иначе ссылка из меню
+ * покажет не то, что написано в её адресе.
+ */
+function readCatalogQuery(
+  q: URLSearchParams,
+  axes: FilterAxis[],
+  equipment: Equipment[],
+  cargoOptions: CargoOption[]
+): {
+  brand: string | null;
+  exact: number | null;
+  selected: Record<string, string | null>;
+  cargo: string | null;
+} {
+  const rawExact = q.get('exact');
+  const exactValue = rawExact != null ? Number(rawExact.replace(',', '.')) : null;
+  const hasExact =
+    exactValue != null &&
+    Number.isFinite(exactValue) &&
+    !!axes[0] &&
+    equipment.some((e) => axes[0].value(e) === exactValue);
+
+  const selected: Record<string, string | null> = {};
+  for (const axis of axes) {
+    /* Точный фильтр и диапазон по одной оси несовместимы: ссылка
+       с ?exact= имеет приоритет. */
+    if (hasExact && axis.id === axes[0]?.id) continue;
+    const value = q.get(axis.id);
+    /* Невалидный параметр из старой ссылки игнорируем, а не показываем
+       пустой каталог без подсвеченного фильтра. */
+    if (value && axis.ranges.some((r) => r.id === value)) selected[axis.id] = value;
+  }
+
+  const c = q.get('cargo');
+  return {
+    brand: q.get('brand'),
+    exact: hasExact ? exactValue : null,
+    selected,
+    cargo: c && cargoOptions.some((o) => o.id === c) ? c : null,
+  };
+}
 
 /** Подписи карточки и фильтров — из CMS */
 export interface CatalogLabels {
@@ -195,55 +242,41 @@ export default function CatalogGrid({
      Так пункты меню «до 50 кВт», «60–200 кВт» ведут сразу к нужной
      группе моделей, а ссылку можно отправить клиенту. */
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search);
-    const b = q.get('brand');
-    if (b) setBrand(b);
-
-    /* Точный фильтр из третьего уровня меню. Проверяем, что такая
-       мощность/производительность есть в каталоге. */
-    const rawExact = q.get('exact');
-    const exactValue = rawExact != null ? Number(rawExact.replace(',', '.')) : null;
-    const hasExact =
-      exactValue != null &&
-      Number.isFinite(exactValue) &&
-      !!axes[0] &&
-      equipment.some((e) => axes[0].value(e) === exactValue);
-    if (hasExact) setExact(exactValue);
-
-    const next: Record<string, string | null> = {};
-    for (const axis of axes) {
-      /* Точный фильтр и диапазон по одной оси несовместимы: ссылка
-         с ?exact= имеет приоритет. */
-      if (hasExact && axis.id === axes[0]?.id) continue;
-      const value = q.get(axis.id);
-      /* Невалидный параметр из старой ссылки игнорируем, а не показываем
-         пустой каталог без подсвеченного фильтра. */
-      if (value && axis.ranges.some((r) => r.id === value)) next[axis.id] = value;
-    }
-    if (Object.keys(next).length) setSelected(next);
-    const c = q.get('cargo');
-    if (c && cargoOptions.some((o) => o.id === c)) setCargo(c);
+    const next = readCatalogQuery(
+      new URLSearchParams(window.location.search),
+      axes,
+      equipment,
+      cargoOptions
+    );
+    setBrand(next.brand);
+    setExact(next.exact);
+    setSelected(next.selected);
+    setCargo(next.cargo);
     // Читаем адрес один раз при загрузке страницы.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /* Переход по третьему уровню меню на той же странице каталога:
-     Next не перемонтирует компонент, поэтому точный фильтр приходит
-     событием от ссылки, а не только из адресной строки. */
+  /* Переход по меню на той же странице каталога: Next не перемонтирует
+     компонент, поэтому фильтры (диапазон, точная мощность, бренд, груз)
+     приходят событием от ссылки, а не только из адресной строки. */
   useEffect(() => {
-    const onExact = (e: Event) => {
-      const value = (e as CustomEvent<{ value?: number }>).detail?.value;
-      if (value == null || !Number.isFinite(value)) return;
-      if (!axes[0] || !equipment.some((item) => axes[0].value(item) === value)) return;
-      setExact(value);
-      setSelected((prev) => {
-        if (!axes[0]) return prev;
-        return { ...prev, [axes[0].id]: null };
-      });
+    const onQuery = (e: Event) => {
+      const params = (e as CustomEvent<{ params?: Record<string, string> }>).detail?.params;
+      if (!params) return;
+      const next = readCatalogQuery(
+        new URLSearchParams(params),
+        axes,
+        equipment,
+        cargoOptions
+      );
+      setBrand(next.brand);
+      setExact(next.exact);
+      setSelected(next.selected);
+      setCargo(next.cargo);
     };
-    window.addEventListener(CATALOG_EXACT_EVENT, onExact);
-    return () => window.removeEventListener(CATALOG_EXACT_EVENT, onExact);
-  }, [axes, equipment]);
+    window.addEventListener(CATALOG_QUERY_EVENT, onQuery);
+    return () => window.removeEventListener(CATALOG_QUERY_EVENT, onQuery);
+  }, [axes, equipment, cargoOptions]);
 
   /* Держим адрес в актуальном состоянии, чтобы фильтром можно было
      поделиться и чтобы работала кнопка «назад» после перехода по ссылке. */

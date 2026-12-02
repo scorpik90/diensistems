@@ -14,7 +14,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
-import { announceCatalogExact } from '@/lib/nav-events';
+import { announceCatalogQuery } from '@/lib/nav-events';
 import { IconClose, IconMenu } from './icons';
 
 type MobileChildLink = { href: string; label: string; note?: string | null };
@@ -127,6 +127,10 @@ export default function MobileMenu({
                   {group.items.map((item) => {
                     const children = item.children ?? [];
                     const isOpen = expanded === item.href;
+                    /* Длинный список мощностей — в два столбца с ровным
+                       количеством, как в десктопном меню. */
+                    const twoCols = children.length > 10;
+                    const rows = twoCols ? Math.ceil(children.length / 2) : 0;
 
                     if (!children.length) {
                       return (
@@ -142,7 +146,13 @@ export default function MobileMenu({
                     return (
                       <li key={item.href} className="mnav__item">
                         <div className="mnav__row">
-                          <Link href={item.href} onClick={() => setOpen(false)}>
+                          <Link
+                            href={item.href}
+                            onClick={() => {
+                              announceCatalogQuery(item.href);
+                              setOpen(false);
+                            }}
+                          >
                             {item.label}
                           </Link>
                           <button
@@ -161,13 +171,20 @@ export default function MobileMenu({
                         </div>
 
                         {isOpen && (
-                          <ul className="mnav__list mnav__list--deep">
+                          <ul
+                            className={`mnav__list mnav__list--deep${twoCols ? ' mnav__list--deep--two' : ''}`}
+                            style={
+                              twoCols
+                                ? { gridTemplateRows: `repeat(${rows}, auto)` }
+                                : undefined
+                            }
+                          >
                             {children.map((child) => (
                               <li key={child.href}>
                                 <Link
                                   href={child.href}
                                   onClick={() => {
-                                    announceCatalogExact(child.href);
+                                    announceCatalogQuery(child.href);
                                     setOpen(false);
                                   }}
                                 >

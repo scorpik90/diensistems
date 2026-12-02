@@ -1,19 +1,29 @@
 /**
  * Связь меню с каталогом.
  *
- * Ссылка третьего уровня с точным фильтром (`?exact=…`) может вести
- * на ту же страницу каталога. Next.js в этом случае не перемонтирует
- * CatalogGrid, и фильтр из адресной строки сам не применится.
- * Поэтому ссылка заранее сообщает каталогу точное значение событием.
+ * Ссылка меню с фильтром (`?range=…`, `?exact=…`, `?cargo=…`) может
+ * вести на ту же страницу каталога. Next.js в этом случае не
+ * перемонтирует CatalogGrid, и фильтр из адресной строки сам не
+ * применится. Поэтому ссылка заранее сообщает каталогу параметры
+ * событием. На другую страницу событие не отправляем — там каталог
+ * прочитает адрес при загрузке.
  */
-export const CATALOG_EXACT_EVENT = 'catalog:exact';
+export const CATALOG_QUERY_EVENT = 'catalog:query';
 
-export function announceCatalogExact(href: string): void {
-  if (typeof window === 'undefined' || !href.includes('?exact=')) return;
-  const raw = new URL(href, window.location.origin).searchParams.get('exact');
-  const value = raw != null ? Number(raw.replace(',', '.')) : NaN;
-  if (!Number.isFinite(value)) return;
+export function announceCatalogQuery(href: string): void {
+  if (typeof window === 'undefined') return;
+  const url = new URL(href, window.location.origin);
+  if (url.pathname !== window.location.pathname) return;
+
+  const params: Record<string, string> = {};
+  url.searchParams.forEach((value, key) => {
+    params[key] = value;
+  });
+  if (!Object.keys(params).length) return;
+
   window.dispatchEvent(
-    new CustomEvent<{ value: number }>(CATALOG_EXACT_EVENT, { detail: { value } })
+    new CustomEvent<{ params: Record<string, string> }>(CATALOG_QUERY_EVENT, {
+      detail: { params },
+    })
   );
 }

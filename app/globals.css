@@ -332,6 +332,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .nav__drop-item--sub:hover > .nav__sub,
 .nav__drop-item--sub:focus-within > .nav__sub { display: block; }
+/* Длинный третий уровень (больше десяти пунктов) — две колонки.
+   grid-auto-flow: column и число строк из разметки делят список
+   ровно пополам: 16 → 8 + 8, 11 → 6 + 5. */
+.nav__sub--two { width: 472px; }
+.nav__drop-item--sub:hover > .nav__sub--two,
+.nav__drop-item--sub:focus-within > .nav__sub--two {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 8px;
+}
 .nav__drop-col:nth-child(n+2) .nav__sub {
   left: auto; right: calc(100% + 6px);
 }
@@ -448,6 +459,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
   padding: 8px 0; border-bottom: 0;
   font-size: .9375rem; font-weight: 500; color: var(--slate-600);
 }
+/* Длинный список мощностей — в два столбца, как на десктопе.
+   Стрелки в узких колонках не нужны: они отнимают место у названия. */
+.mnav__list--deep--two {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+  align-items: start;
+}
+.mnav__list--deep--two a { font-size: .875rem; }
+.mnav__list--deep--two a > span[aria-hidden="true"] { display: none; }
+.mnav__list--deep--two li { min-width: 0; }
 .mnav__deep-note { display: block; margin-top: 1px; font-size: .6875rem; color: var(--slate-400); }
 .mnav__group { margin-top: 4px; }
 .mnav__subtitle {

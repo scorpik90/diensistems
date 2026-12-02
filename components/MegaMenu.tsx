@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { announceCatalogExact } from '@/lib/nav-events';
+import { announceCatalogQuery } from '@/lib/nav-events';
 
 /**
  * Пункт меню с выпадающим списком.
@@ -188,6 +188,11 @@ export default function MegaMenu({
                   <ul className="nav__drop-list">
                     {sec.links.map((it, i) => {
                       const sub = it.children ?? [];
+                      /* Больше десяти пунктов — раскладываем в два столбца
+                         с ровным количеством: 16 → 8 + 8, 11 → 6 + 5.
+                         grid-auto-flow: column заполняет столбцы сверху вниз. */
+                      const twoCols = sub.length > 10;
+                      const rows = twoCols ? Math.ceil(sub.length / 2) : 0;
                       return (
                         <li
                           key={`${it.href}-${i}`}
@@ -195,7 +200,10 @@ export default function MegaMenu({
                         >
                           <Link
                             href={it.href}
-                            onClick={() => setOpen(false)}
+                            onClick={() => {
+                              announceCatalogQuery(it.href);
+                              setOpen(false);
+                            }}
                             className={sub.length ? 'nav__drop-link nav__drop-link--sub' : undefined}
                           >
                             <span className="nav__drop-title">{it.label}</span>
@@ -215,13 +223,20 @@ export default function MegaMenu({
                           </Link>
 
                           {sub.length > 0 && (
-                            <ul className="nav__sub">
+                            <ul
+                              className={`nav__sub${twoCols ? ' nav__sub--two' : ''}`}
+                              style={
+                                twoCols
+                                  ? { gridTemplateRows: `repeat(${rows}, auto)` }
+                                  : undefined
+                              }
+                            >
                               {sub.map((child, ci) => (
                                 <li key={`${child.href}-${ci}`}>
                                   <Link
                                     href={child.href}
                                     onClick={() => {
-                                      announceCatalogExact(child.href);
+                                      announceCatalogQuery(child.href);
                                       setOpen(false);
                                     }}
                                   >
