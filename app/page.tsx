@@ -280,8 +280,10 @@ export default async function HomePage() {
                 const Ico = ADV_ICON[a.icon] ?? IconSpark;
                 return (
                   <article className="adv" key={a.title}>
-                    <div className="adv__ico" aria-hidden="true"><Ico /></div>
-                    <h3>{a.title}</h3>
+                    <div className="adv__head">
+                      <div className="adv__ico" aria-hidden="true"><Ico /></div>
+                      <h3>{a.title}</h3>
+                    </div>
                     <p>{a.text}</p>
                   </article>
                 );

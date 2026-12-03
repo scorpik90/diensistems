@@ -793,13 +793,16 @@ body[data-scroll-lock="true"] { overflow: hidden; }
   padding: 24px; border-radius: var(--r-lg); background: var(--card);
   border: 1px solid var(--slate-200);
 }
+/* Иконка и заголовок преимущества — в одну строку, заголовок
+   переносится на вторую строку, если не помещается. */
+.adv__head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .adv__ico {
-  width: 46px; height: 46px; border-radius: var(--r); margin-bottom: 15px;
+  width: 46px; height: 46px; border-radius: var(--r); flex: none;
   display: grid; place-items: center;
   background: var(--brand-100); color: var(--brand-700);
 }
 .adv__ico svg { width: 22px; height: 22px; }
-.adv h3 { font-size: 1.0625rem; margin-bottom: 7px; }
+.adv__head h3 { font-size: 1.0625rem; margin: 0; min-width: 0; }
 .adv p { font-size: .9375rem; color: var(--slate-600); margin: 0; }
 
 /* ─── 12. Шаги ──────────────────────────────────────────────────────── */
