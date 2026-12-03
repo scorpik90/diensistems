@@ -34,7 +34,8 @@ import {
  *
  * Все тексты берутся из CMS (коллекция «Текстовый блок»): блоки
  * home.hero, home.catalog, home.process, home.advantages, home.tariffs,
- * home.cases, home.trust, home.faq, home.lead.
+ * home.trust, home.faq, home.lead. Блок home.cases остаётся в CMS,
+ * но на главной не выводится: объекты живут в разделе «Наши объекты».
  */
 export const revalidate = 60;
 
