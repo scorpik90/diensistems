@@ -52,7 +52,6 @@ const TITLE_HINTS_FALLBACK: Record<string, string> = {
   contacts: 'Контакты, адрес базы и график работы',
   nashiobekty: 'Объекты, где работали наши генераторы',
   poleznoe: 'Статьи о выборе и обслуживании техники',
-  prodazhabu: 'Дизельные генераторы с гарантией',
   prodazhatopliva: 'Дизельное топливо с доставкой',
   dostavka: 'Доставка генераторов и компрессоров',
   dopoborudovanie: 'шумозащита, кабели, щиты и ёмкости',

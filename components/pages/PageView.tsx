@@ -380,9 +380,8 @@ export default async function PageView({
               />
             )}
 
-            {/* Кнопка подбора есть только в каталогах аренды.
-                В разделе продажи б/у техники расчёт аренды неуместен. */}
-            {page.kind === 'catalog' && page.category !== 'used' && (
+            {/* Кнопка подбора есть в каталогах техники */}
+            {page.kind === 'catalog' && (
               <p style={{ marginTop: 28 }}>
                 <Link className="btn btn--outline" href="/#lead">
                   {b.ctaCalc as string}

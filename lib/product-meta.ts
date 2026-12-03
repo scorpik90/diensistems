@@ -47,7 +47,7 @@ export function productTitle(e: Equipment): string {
   const power = e.power != null ? ` ${e.power} ${e.powerUnit}` : '';
   const price = e.price?.value ? ` от ${e.price.value.toLocaleString('ru-RU')} ₽` : '';
 
-  const base = `${e.category === 'used' ? 'Продажа' : 'Аренда'} ${model}${power}`;
+  const base = `Аренда ${model}${power}`;
   return clip(`${base}${price}`, 55);
 }
 
@@ -60,10 +60,10 @@ export function productDescription(e: Equipment): string {
     : '';
 
   const specs = briefSpecs(e);
-  const delivery = e.category === 'used' ? 'Документы и осмотр на базе в Химках.' : 'Доставка от 2 часов, ТО и подмена включены.';
+  const delivery = 'Доставка от 2 часов, ТО и подмена включены.';
 
   const text =
-    `${model}${power}. ${e.category === 'used' ? 'Продажа' : 'Аренда'}${price}. ` +
+    `${model}${power}. Аренда${price}. ` +
     (specs ? `${specs}. ` : '') +
     delivery;
 

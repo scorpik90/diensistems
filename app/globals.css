@@ -797,14 +797,6 @@ body[data-scroll-lock="true"] { overflow: hidden; }
 .card__cover:hover { color: inherit; }
 .card__cover:hover .card__title { color: var(--brand-700); }
 .card__title { font-size: 1.0625rem; margin-bottom: 3px; transition: color var(--dur) var(--ease); }
-/* Продажа б/у: названия включают модель и страну (до 59 символов).
-   Одна широкая карточка вместо сетки — название помещается в строку
-   целиком, без обрезания и без уменьшения шрифта. */
-.cards--used { grid-template-columns: minmax(0, 1fr); max-width: 620px; }
-.cards--used .card__title { white-space: nowrap; }
-@media (max-width: 700px) {
-  .cards--used .card__title { white-space: normal; }
-}
 .card__media {
   position: relative; aspect-ratio: 4 / 3;
   background: linear-gradient(160deg, #f6f8fa, #e8edf3);
@@ -1218,7 +1210,10 @@ textarea.form__control { resize: vertical; min-height: 88px; }
 @media (max-width: 900px) {
   .product__head h1 { white-space: normal; }
 }
-.product__model { font-size: 1.125rem; color: var(--slate-500); margin-bottom: 20px; }
+.product__model {
+  font-size: 1.125rem; font-weight: 600; line-height: 1.35;
+  color: var(--slate-500); margin: 0 0 20px;
+}
 
 .product__price {
   display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
@@ -1247,6 +1242,11 @@ textarea.form__control { resize: vertical; min-height: 88px; }
 .specs-grid .specs-h h3 { font-size: 1rem; color: var(--ink-900); }
 
 /* ─── Таблица характеристик ─── */
+/* Описание под таблицей ТТХ: полный текст из CMS, с абзацами */
+.gen-body { margin-top: 20px; }
+.gen-body p { white-space: pre-line; }
+.gen-body p + p { margin-top: 14px; }
+
 .spec-table-wrap {
   overflow-x: auto;
   border: 1px solid var(--slate-200); border-radius: var(--r-lg);

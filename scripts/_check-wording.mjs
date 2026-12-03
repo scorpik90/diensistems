@@ -7,7 +7,6 @@ const CATS = [
   '/arendakompressorov',
   '/kompressornasmeny',
   '/arendamanipulatora',
-  '/prodazhabu',
 ];
 
 for (const p of CATS) {

@@ -13,7 +13,6 @@ const PAGES = [
   '/mobilnyegeneratory',
   '/pes-na-smenu',
   '/kompressornasmeny',
-  '/prodazhabu',
   '/tsenyinaarendu',
   '/nashiobekty',
   '/dostavka',
@@ -28,7 +27,6 @@ const PAGES = [
   '/politika-obrabotki-personalnyh-dannyh',
   '/arendadizelnogogeneratora60kvt',
   '/arendacompressoraairmanpds185sc',
-  '/generator250kwtkupit',
   '/arendageneratora100kvtdlyastroitelstvasportivnogokompleksavhimkah',
 ];
 

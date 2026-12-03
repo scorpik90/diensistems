@@ -322,20 +322,6 @@ export function axesFor(category: CategoryId | undefined): FilterAxis[] {
         },
       ];
 
-    case 'used':
-      /* В продаже б/у позиций мало и мощности у них свои —
-         диапазоны строим по фактическим значениям. */
-      return [
-        {
-          id: 'range',
-          title: 'Мощность',
-          unit: 'кВт',
-          value: (e) => e.power,
-          ranges: [],
-          allLabel: 'Все',
-        },
-      ];
-
     case 'compressor':
     case 'compressor-shift':
       return [
@@ -361,7 +347,9 @@ export function axesFor(category: CategoryId | undefined): FilterAxis[] {
       return [
         {
           id: 'range',
-          title: 'Грузоподъёмность',
+          /* У манипулятора две грузоподъёмности — стрелы и борта,
+             поэтому подписываем ось точнее. */
+          title: 'Грузоподъёмность стрелы',
           unit: 'т',
           value: manipulatorCapacity,
           ranges: [], // заполняется по данным
@@ -470,7 +458,6 @@ const SPEC_PRIORITY: Record<string, RegExp[]> = {
     /вылет стрелы/i,
     /длина стрелы|грузовой момент/i,
   ],
-  used: [/активная мощность|мощность/i, /напряжен/i, /частота/i],
 };
 
 export function pickSpecs(

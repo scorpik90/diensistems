@@ -35,7 +35,6 @@ const CATEGORIES = {
   'arendacompressora': { id: 'compressor', label: 'Компрессор', unit: ' бар' },
   'kompressornasmeny': { id: 'compressor-shift', label: 'Компрессор (смена)', unit: ' бар' },
   'arendamanipulatora': { id: 'manipulator', label: 'Кран-манипулятор', unit: 'т' },
-  'generatorkwtkupit': { id: 'used', label: 'Продажа б/у', unit: 'кВт' },
 };
 
 /* ─── утилиты ────────────────────────────────────────────────────────── */
@@ -123,7 +122,6 @@ function classify(pathname) {
   for (const [prefix, meta] of Object.entries(CATEGORIES)) {
     if (p.startsWith(prefix)) return { ...meta, prefix };
   }
-  if (/^generator\d+kwtkupit$/.test(p)) return { ...CATEGORIES.generatorkwtkupit, prefix: 'generator' };
   if (/^arendagenerator(a|ov)\d|^arenda400kWtv|^obespechenie/i.test(p)) {
     return { id: 'case', label: 'Кейс', prefix: '' };
   }
@@ -277,7 +275,8 @@ function parseEquipment(pathname, page) {
     specGroups,
     image: image ? image.replace('/site/images/catalog/', '') : null,
     imageAlt,
-    description: text($('.gen-body').text()).slice(0, 3000),
+    /* Полный текст описания: раньше обрезался на 3000 символах */
+    description: text($('.gen-body').text()),
     legacyUrls: [pathname.replace(/^\//, '')],
   };
 }
@@ -429,7 +428,6 @@ const CATALOG_PAGES = {
   '/arendakompressorov': 'compressor',
   '/kompressornasmeny': 'compressor-shift',
   '/arendamanipulatora': 'manipulator',
-  '/prodazhabu': 'used',
 };
 
 const STATIC_PAGES = [
@@ -631,8 +629,6 @@ const STATIC_PAGES = [
       'Аренда компрессоров по сменам: дизельные, бензиновые, передвижные. Расчёт стоимости смены 8 часов, доставка техники на объект.',
     arendamanipulatora:
       'Аренда кранов-манипуляторов HINO и ISUZU грузоподъёмностью 3–9 тонн со своим экипажем. Смена 8 часов, доставка по Москве и МО.',
-    prodazhabu:
-      'Продажа дизельных генераторов бывших в эксплуатации: Airman SDG, Cummins C350D5. Проверены, с гарантией, готовы к работе.',
     tsenyinaarendu:
       'Цены на аренду дизельных генераторов, передвижных станций, компрессоров и кранов-манипуляторов. Скидка 10% при аренде от 30 дней.',
     nashiobekty: 'Реальные объекты, где работало оборудование ДИЭН-Системс: стройки, торговые центры, рестораны и мероприятия в Москве и области.',
@@ -700,7 +696,6 @@ const STATIC_PAGES = [
       { id: 'compressor', label: 'Компрессоры', slug: 'arendakompressorov', unit: 'бар' },
       { id: 'compressor-shift', label: 'Компрессоры на смену', slug: 'kompressornasmeny', unit: 'бар' },
       { id: 'manipulator', label: 'Краны-манипуляторы', slug: 'arendamanipulatora', unit: 'т' },
-      { id: 'used', label: 'Продажа б/у техники', slug: 'prodazhabu', unit: 'кВт' },
     ],
     equipment: canonical,
     articles,

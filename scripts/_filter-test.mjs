@@ -119,9 +119,6 @@ const AXES = {
   pes: [
     { id: 'range', title: 'Мощность', unit: 'кВт', value: (e) => e.power, ranges: POWER_RANGES, allLabel: 'Все' },
   ],
-  used: [
-    { id: 'range', title: 'Мощность', unit: 'кВт', value: (e) => e.power, ranges: [], allLabel: 'Все' },
-  ],
   compressor: [
     { id: 'range', title: 'Производительность', unit: 'м³/мин', value: compressorAirFlow, ranges: [], allLabel: 'Все' },
     { id: 'pressure', title: 'Рабочее давление', unit: 'бар', value: compressorPressure, ranges: PRESSURE_RANGES, allLabel: 'Любое' },
@@ -131,7 +128,7 @@ const AXES = {
     { id: 'pressure', title: 'Рабочее давление', unit: 'бар', value: compressorPressure, ranges: PRESSURE_RANGES, allLabel: 'Любое' },
   ],
   manipulator: [
-    { id: 'range', title: 'Грузоподъёмность', unit: 'т', value: manipulatorCapacity, ranges: [], allLabel: 'Все' },
+    { id: 'range', title: 'Грузоподъёмность стрелы', unit: 'т', value: manipulatorCapacity, ranges: [], allLabel: 'Все' },
     { id: 'boom', title: 'Вылет стрелы', unit: 'м', value: manipulatorBoom, ranges: [], allLabel: 'Любой' },
     { id: 'board', title: 'Грузоподъёмность борта', unit: 'т', value: manipulatorBoard, ranges: [], allLabel: 'Любая' },
   ],

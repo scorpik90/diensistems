@@ -97,7 +97,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/arendakompressorov', freq: 'weekly', priority: 0.8 },
     { path: '/kompressornasmeny', freq: 'weekly', priority: 0.7 },
     { path: '/arendamanipulatora', freq: 'weekly', priority: 0.7 },
-    { path: '/prodazhabu', freq: 'weekly', priority: 0.6 },
     { path: '/tsenyinaarendu', freq: 'weekly', priority: 0.9 },
     { path: '/nashiobekty', freq: 'monthly', priority: 0.7 },
     { path: '/poleznoe', freq: 'monthly', priority: 0.6 },

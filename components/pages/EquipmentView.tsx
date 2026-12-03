@@ -7,15 +7,15 @@ import { baseTokens } from '@/lib/tokens';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import LeadForm from '@/components/LeadForm';
-import { IconCheck, IconPhone } from '@/components/icons';
+import { IconCheck, IconClock, IconPhone } from '@/components/icons';
 import MediaPlaceholder from '@/components/MediaPlaceholder';
 import CmsImage from '@/components/CmsImage';
 
 /**
  * Универсальная карточка позиции.
  *
- * Один шаблон обслуживает все 6 категорий: ДГУ, ПЭС, компрессоры,
- * компрессоры на смену, манипуляторы и продажу б/у.
+ * Один шаблон обслуживает все 5 категорий аренды: ДГУ, ПЭС,
+ * компрессоры, компрессоры на смену и манипуляторы.
  * На боевом сайте для каждого был свой PHP-шаблон — здесь разница
  * только в данных из CMS.
  */
@@ -30,8 +30,6 @@ export default function EquipmentView({
 }) {
   const fmt = new Intl.NumberFormat('ru-RU');
   const priceLabel = item.price ? `${fmt.format(item.price.value)} ₽` : null;
-  /* Продажа б/у — это не аренда: теги и кнопка заказа тут лишние */
-  const isUsed = item.category === 'used';
   /* Категория позиции — из неё и крошки, и раздел каталога */
   const catSlug = item.categorySlug ?? 'arendageneratorov';
 
@@ -41,6 +39,10 @@ export default function EquipmentView({
   const crumbHome = content.s('global.breadcrumbHome', 'text', tokens) || 'Главная';
   const also = p.also as { label: string; href: string }[] | undefined;
   const alsoItems = Array.isArray(also) ? also : [];
+  /* Преимущества заявки — те же, что на главной: ответ за 10 минут,
+     расчёт без обязательств, КП и договор за час. */
+  const lead = content.o('home.lead', tokens);
+  const leadPoints = (lead.points as { title: string; text: string }[]) ?? [];
 
   return (
     <>
@@ -86,7 +88,9 @@ export default function EquipmentView({
             </div>
 
             <div className="product__info">
-              <p className="product__model">{item.model}</p>
+              {/* Марка и модель — второй по важности заголовок страницы:
+                  H1 описывает предложение, H2 — конкретную машину. */}
+              <h2 className="product__model">{item.model}</h2>
 
               {priceLabel && (
                 <div className="product__price">
@@ -96,17 +100,15 @@ export default function EquipmentView({
                         поэтому добавляем его только если его нет —
                         иначе получается «//сутки». */}
                     <small>
-                      {isUsed
-                        ? (p.unitSale as string)
-                        : item.price?.unit
-                          ? `/${item.price.unit.replace(/^\/+/, '')}`
-                          : (p.unitRent as string)}
+                      {item.price?.unit
+                        ? `/${item.price.unit.replace(/^\/+/, '')}`
+                        : (p.unitRent as string)}
                     </small>
                   </span>
                 </div>
               )}
 
-              {item.power != null && !isUsed && (
+              {item.power != null && (
                 <div className="product__chips">
                   <span className="badge badge--info">
                     {item.power} {item.powerUnit}
@@ -117,35 +119,28 @@ export default function EquipmentView({
               )}
 
               <div className="product__actions">
-                {!isUsed && (
-                  <Link
-                    className="btn btn--lg"
-                    href={`/?model=${encodeURIComponent(item.model)}&kw=${item.power ?? ''}&cat=${item.category}#lead`}
-                  >
-                    {card.btnOrder as string}
-                  </Link>
-                )}
+                <Link
+                  className="btn btn--lg"
+                  href={`/?model=${encodeURIComponent(item.model)}&kw=${item.power ?? ''}&cat=${item.category}#lead`}
+                >
+                  {card.btnOrder as string}
+                </Link>
                 <a className="btn btn--outline btn--lg" href={`tel:${settings.phoneRaw}`}>
                   <IconPhone className="btn__icon" />
                   {settings.phone}
                 </a>
               </div>
 
-              {/* Блок «Возможно вам понадобятся» — про аренду.
-                  В разделе продажи б/у он неуместен. */}
-              {!isUsed && (
-                <>
-                  <h2 className="product__sub">{p.h2Also as string}</h2>
-                  <ul className="product__includes">
-                    {alsoItems.map((t) => (
-                      <li key={t.label}>
-                        <IconCheck />
-                        {t.href ? <Link href={t.href}>{t.label}</Link> : t.label}
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
+              {/* Блок «Возможно вам понадобятся» */}
+              <h2 className="product__sub">{p.h2Also as string}</h2>
+              <ul className="product__includes">
+                {alsoItems.map((t) => (
+                  <li key={t.label}>
+                    <IconCheck />
+                    {t.href ? <Link href={t.href}>{t.label}</Link> : t.label}
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </section>
@@ -189,8 +184,13 @@ export default function EquipmentView({
             )}
 
             {item.description && (
+              /* Полный текст из CMS. Раньше он обрезался на 1200 символах
+                 и заканчивался посреди фразы; абзацы и строки сохранены
+                 из исходной разметки. */
               <div className="gen-body">
-                <p>{item.description.slice(0, 1200)}</p>
+                {item.description.split(/\n{2,}/).map((block, i) => (
+                  <p key={i}>{block}</p>
+                ))}
               </div>
             )}
           </div>
@@ -199,13 +199,24 @@ export default function EquipmentView({
         <section className="section section--dark" id="lead">
           <div className="container lead">
             <div>
-              <span className="head__eyebrow">
-                {isUsed ? (p.eyebrowUsed as string) : (p.eyebrowRent as string)}
-              </span>
-              <h2>{isUsed ? (p.h2Used as string) : (p.h2Rent as string)}</h2>
+              <span className="head__eyebrow">{p.eyebrowRent as string}</span>
+              <h2>{p.h2Rent as string}</h2>
               <p style={{ color: '#94a3b8', fontSize: '1.0625rem', maxWidth: '52ch' }}>
-                {isUsed ? (p.leadUsed as string) : (p.leadRent as string)}
+                {p.leadRent as string}
               </p>
+              {leadPoints.length > 0 && (
+                <div className="lead__points">
+                  {leadPoints.map((point) => (
+                    <div className="lead__point" key={point.title}>
+                      <span className="lead__point-ico" aria-hidden="true"><IconClock /></span>
+                      <div>
+                        <b>{point.title}</b>
+                        <span>{point.text}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
             <LeadForm
               defaultTopic={item.categoryLabel}

@@ -20,7 +20,7 @@ console.log('  начало:');
 console.log(llmsText.split('\n').slice(0, 5).map((l) => '    ' + l).join('\n'));
 
 console.log('\n=== 4. Разметка и GEO-блоки по страницам ===');
-for (const p of ['/', '/arendageneratorov', '/arendakompressorov', '/arendamanipulatora', '/mobilnyegeneratory', '/pes-na-smenu', '/prodazhabu']) {
+for (const p of ['/', '/arendageneratorov', '/arendakompressorov', '/arendamanipulatora', '/mobilnyegeneratory', '/pes-na-smenu']) {
   const html = await (await fetch(BASE + p)).text();
 
   const types = [];

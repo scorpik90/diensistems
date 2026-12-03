@@ -119,8 +119,7 @@ export type CategoryId =
   | 'pes'
   | 'compressor'
   | 'compressor-shift'
-  | 'manipulator'
-  | 'used';
+  | 'manipulator';
 
 export interface Category {
   id: CategoryId;

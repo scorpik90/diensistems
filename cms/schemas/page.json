@@ -43,8 +43,7 @@
         "pes",
         "compressor",
         "compressor-shift",
-        "manipulator",
-        "used"
+        "manipulator"
       ],
       "description": "Для kind = catalog — какая категория показывается"
     },

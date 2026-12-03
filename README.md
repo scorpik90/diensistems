@@ -389,7 +389,7 @@ node scripts/_check-placeholders.mjs
 interface Equipment {
   slug: string;            // legacy-URL без ведущего слэша
   category: 'generator' | 'pes' | 'compressor'
-          | 'compressor-shift' | 'manipulator' | 'used';
+          | 'compressor-shift' | 'manipulator';
   title: string;
   model: string;           // Airman SDG150 / HINO 500 / …
   brand: string | null;

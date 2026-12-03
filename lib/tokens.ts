@@ -25,7 +25,6 @@ const COUNT_WORD: Record<string, [string, string, string]> = {
   compressor: ['вид', 'вида', 'видов'],
   'compressor-shift': ['вид', 'вида', 'видов'],
   manipulator: ['вид', 'вида', 'видов'],
-  used: ['единица', 'единицы', 'единиц'],
 };
 
 /** Единица измерения по категории */

@@ -77,10 +77,7 @@ export function productJsonLd(item: Equipment, settings: SiteSettings) {
           availability: 'https://schema.org/InStock',
           url: abs(`/${item.slug}`),
           seller: { '@id': `${SITE_URL}/#organization` },
-          /* Аренда — за сутки, продажа — за единицу техники */
-          ...(item.category === 'used'
-            ? { unitCode: 'C62' }
-            : { priceSpecification: { '@type': 'UnitPriceSpecification', priceCurrency: 'RUB' } }),
+          priceSpecification: { '@type': 'UnitPriceSpecification', priceCurrency: 'RUB' },
         }
       : undefined,
   };

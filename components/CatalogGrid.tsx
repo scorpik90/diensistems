@@ -103,7 +103,6 @@ export interface CatalogLabels {
   emptyTitle?: string;
   emptyText?: string;
   reset?: string;
-  unitSale?: string;
   unitRent?: string;
   /** Группа «Тип груза» у манипуляторов */
   cargoTitle?: string;
@@ -246,11 +245,8 @@ function FilterSelect({
 export function Card({ item, labels = {} }: { item: Equipment; labels?: CatalogLabels }) {
   const isHit = item.power === 60 || item.power === 100;
   const metric = headlineMetric(item);
-  /* Продажа б/у — это не аренда: заказать и рассчитать тут нечего */
-  const isUsed = item.category === 'used';
   /* Три ключевые характеристики — из ТТХ позиции, а не из заглушек */
   const specs = pickSpecs(item);
-  const unit = labels.unitSale || '/шт.';
   /* alt из CMS — если у позиции нет своего описания фото */
   const alt =
     item.imageAlt ||
@@ -264,19 +260,17 @@ export function Card({ item, labels = {} }: { item: Equipment; labels?: CatalogL
           открывает товар, и кнопки продолжают работать. */}
       <Link className="card__cover" href={`/${item.slug}`}>
         <div className="card__media">
-          {!isUsed && (
-            <span
-              className={`card__tag${isHit ? ' card__tag--hot' : ''}${item.isNew && !isHit ? ' card__tag--new' : ''}`}
-            >
-              {isHit
-                ? labels.badgeHit || 'Хит аренды'
-                : item.isNew
-                  ? labels.badgeNew || 'Новинка'
-                  : metric
-                    ? `${metric.value} ${metric.unit}`
-                    : item.categoryLabel}
-            </span>
-          )}
+          <span
+            className={`card__tag${isHit ? ' card__tag--hot' : ''}${item.isNew && !isHit ? ' card__tag--new' : ''}`}
+          >
+            {isHit
+              ? labels.badgeHit || 'Хит аренды'
+              : item.isNew
+                ? labels.badgeNew || 'Новинка'
+                : metric
+                  ? `${metric.value} ${metric.unit}`
+                  : item.categoryLabel}
+          </span>
           {item.image ? (
             <CmsImage
               image={item.image}
@@ -309,22 +303,18 @@ export function Card({ item, labels = {} }: { item: Equipment; labels?: CatalogL
           <div className="card__price">
             <span className="card__price-val">
               {money(item.price.value)} ₽
-              {/* Продажа — цена разовая, а не за сутки */}
-              {!isUsed && <small>{item.price.unit || labels.unitRent || '/сутки'}</small>}
-              {isUsed && <small>{unit}</small>}
+              <small>{item.price.unit || labels.unitRent || '/сутки'}</small>
             </span>
           </div>
         )}
 
         <div className="card__actions">
-          {!isUsed && (
-            <Link
-              className="btn btn--sm"
-              href={`/?model=${encodeURIComponent(item.model)}&kw=${item.power ?? ''}&cat=${item.category}#lead`}
-            >
-              {labels.btnOrder || 'Заказать'}
-            </Link>
-          )}
+          <Link
+            className="btn btn--sm"
+            href={`/?model=${encodeURIComponent(item.model)}&kw=${item.power ?? ''}&cat=${item.category}#lead`}
+          >
+            {labels.btnOrder || 'Заказать'}
+          </Link>
           <Link className="btn btn--outline btn--sm" href={`/${item.slug}`}>
             {labels.btnMore || 'Подробнее'}
           </Link>
@@ -628,9 +618,7 @@ export default function CatalogGrid({
         </div>
       )}
 
-      {/* Б/у — две позиции с длинными названиями. Шире карточка
-          позволяет показать название целиком в одну строку. */}
-      <div className={`cards${category === 'used' ? ' cards--used' : ''}`}>
+      <div className="cards">
         {shown.map((e) => (
           <Card item={e} key={e.slug} labels={labels} />
         ))}

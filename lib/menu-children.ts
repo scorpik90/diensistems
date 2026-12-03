@@ -18,7 +18,6 @@ const CHILD_NOUN: Record<CategoryId, string> = {
   compressor: 'Компрессор',
   'compressor-shift': 'Компрессор на смену',
   manipulator: 'Манипулятор',
-  used: 'Б/у генератор',
 };
 
 /** 9.3 → «9,3» */

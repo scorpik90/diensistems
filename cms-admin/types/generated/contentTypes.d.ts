@@ -679,14 +679,7 @@ export interface ApiEquipmentItemEquipmentItem
   attributes: {
     brand: Schema.Attribute.String;
     category: Schema.Attribute.Enumeration<
-      [
-        'generator',
-        'pes',
-        'compressor',
-        'compressor-shift',
-        'manipulator',
-        'used',
-      ]
+      ['generator', 'pes', 'compressor', 'compressor-shift', 'manipulator']
     > &
       Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'generator'>;
@@ -868,14 +861,7 @@ export interface ApiPagePage extends Struct.CollectionTypeSchema {
   attributes: {
     bodyHtml: Schema.Attribute.RichText;
     category: Schema.Attribute.Enumeration<
-      [
-        'generator',
-        'pes',
-        'compressor',
-        'compressor-shift',
-        'manipulator',
-        'used',
-      ]
+      ['generator', 'pes', 'compressor', 'compressor-shift', 'manipulator']
     >;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &

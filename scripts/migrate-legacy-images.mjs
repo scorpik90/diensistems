@@ -5,7 +5,7 @@ import fs from 'node:fs';
  *
  *   node scripts/migrate-legacy-images.mjs
  *
- * В описаниях б/у техники и в поле image остались пути вида
+ * В описаниях техники и в поле image остались пути вида
  * /site/images/foto/111/с300.jpg — на новом сайте их нет.
  * Скрипт скачивает эти файлы, кладёт в assets/legacy-images/legacy/<n>/
  * и переписывает пути в content/seed.json (в тексте и в поле image).

@@ -224,19 +224,14 @@ export default async function HomePage() {
               </Link>
             </div>
 
-            {/* Все категории техники — из CMS.
-                Продажа б/у техники здесь не нужна: это не аренда,
-                а отдельный раздел со своими условиями. Ссылка на него
-                остаётся в подвале. */}
+            {/* Все категории техники — из CMS */}
             <div className="cat-links">
-              {categories
-                .filter((c) => c.id !== 'used')
-                .map((c) => (
-                  <Link className="cat-links__item" href={`/${c.slug}`} key={c.id}>
-                    <span>{c.label}</span>
-                    <IconArrow />
-                  </Link>
-                ))}
+              {categories.map((c) => (
+                <Link className="cat-links__item" href={`/${c.slug}`} key={c.id}>
+                  <span>{c.label}</span>
+                  <IconArrow />
+                </Link>
+              ))}
             </div>
           </div>
         </section>

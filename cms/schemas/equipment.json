@@ -24,8 +24,7 @@
         "pes",
         "compressor",
         "compressor-shift",
-        "manipulator",
-        "used"
+        "manipulator"
       ],
       "required": true,
       "default": "generator"
