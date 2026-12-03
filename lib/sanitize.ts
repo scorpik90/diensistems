@@ -41,7 +41,7 @@ const ALLOWED_TAGS = new Set([
 ]);
 
 const ALLOWED_ATTRS = new Set([
-  'href', 'src', 'alt', 'title', 'colspan', 'rowspan',
+  'href', 'src', 'alt', 'title', 'colspan', 'rowspan', 'scope',
   'class', 'id', 'width', 'height', 'align', 'valign',
 ]);
 

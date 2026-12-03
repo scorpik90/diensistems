@@ -1460,6 +1460,32 @@ a.contact-card:hover .contact-card__value { color: var(--brand-700); }
 .legacy-content table { width: 100%; border-collapse: collapse; margin-bottom: 1.4em; font-size: .9375rem; }
 .legacy-content td { border: 1px solid var(--slate-200); padding: 8px 12px; }
 
+/* Таблицы в тексте страниц — в стиле прайс-таблиц */
+.content-table-wrap {
+  overflow-x: auto;
+  margin: 8px 0 24px;
+  border: 1px solid var(--slate-200); border-radius: var(--r-lg);
+  background: var(--card);
+}
+.content-table { width: 100%; border-collapse: collapse; min-width: 600px; }
+.content-table th,
+.content-table td { border: 0; padding: 13px 18px; font-size: .9375rem; }
+.content-table thead th {
+  background: var(--ink-900); color: #fff;
+  font-weight: 700; font-size: .8125rem;
+  text-transform: uppercase; letter-spacing: .04em;
+  text-align: left; vertical-align: bottom; line-height: 1.35;
+  border-bottom: 2px solid var(--brand-600);
+}
+.content-table tbody td {
+  border-bottom: 1px solid var(--slate-100);
+  font-weight: 500; color: var(--ink-800);
+}
+.content-table tbody td:not(:first-child) { text-align: right; }
+.content-table tbody tr:last-child td { border-bottom: 0; }
+.content-table tbody tr:nth-child(even) { background: var(--slate-100); }
+.content-table tbody tr:hover { background: var(--brand-050); }
+
 /* ─── Статьи ─── */
 .articles { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 .article-card {
@@ -1909,6 +1935,28 @@ a.contact-card:hover .contact-card__value { color: var(--brand-700); }
 .pes-models a:hover { border-color: var(--brand); box-shadow: var(--sh-2); }
 .pes-models span { font-weight: 600; }
 .pes-models b { white-space: nowrap; font-size: .875rem; color: var(--brand-700); }
+
+/* Карточки-ссылки в текстовых страницах — в том же стиле, что список ПЭС */
+.audience__grid {
+  display: grid; gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  margin: 0 0 32px;
+}
+.audience__card {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 13px 16px; border: 1px solid var(--slate-200); border-radius: var(--r-sm);
+  background: #fff; color: var(--ink-900); text-decoration: none;
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.audience__card:hover { border-color: var(--brand); box-shadow: var(--sh-2); }
+.audience__card b { font-weight: 600; }
+.audience__card span { font-size: .875rem; color: var(--slate-600); line-height: 1.4; }
+
+/* Сноска под таблицей или списком в текстовой странице */
+.audience__note {
+  margin: -10px 0 24px;
+  font-size: .8125rem; color: var(--slate-500);
+}
 
 /* Заголовок раздела внутри страницы */
 .section__h2 {
