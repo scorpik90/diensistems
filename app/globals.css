@@ -1579,18 +1579,38 @@ a.contact-card:hover .contact-card__value { color: var(--brand-700); }
 .brands__item:hover,
 .brands__item:focus-visible { color: var(--brand-600); }
 
-/* Категории техники — строго по три в ряд */
+/* Главная: преимущества — ровно три колонки (шесть карточек = два ряда),
+   чтобы широкий экран не растягивал блок в четыре и более колонок. */
+.home .advantages { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) {
+  .home .advantages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .home .advantages { grid-template-columns: 1fr; }
+}
+
+/* Категории техники — по три в ряд, неполный ряд по центру.
+   Flex вместо grid: пять ссылок дают 3 + 2, и вторая строка
+   должна стоять по центру, а не прижиматься влево с дыркой справа. */
 .cat-links {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 10px;
   margin-top: 32px;
 }
+.cat-links__item {
+  flex: 0 1 calc((100% - 20px) / 3);
+  max-width: calc((100% - 20px) / 3);
+}
 @media (max-width: 760px) {
-  .cat-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cat-links__item {
+    flex-basis: calc((100% - 10px) / 2);
+    max-width: calc((100% - 10px) / 2);
+  }
 }
 @media (max-width: 460px) {
-  .cat-links { grid-template-columns: 1fr; }
+  .cat-links__item { flex-basis: 100%; max-width: 100%; }
 }
 
 /* Метка «Новинка» */

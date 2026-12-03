@@ -205,7 +205,7 @@ export default async function HomePage() {
         {/* ─── Каталог ─── */}
         <section className="section" id="catalog">
           <div className="container">
-            <div className="head">
+            <div className="head head--center">
               <span className="head__eyebrow">{catalogBlk.eyebrow as string}</span>
               <h2>{catalogBlk.title as string}</h2>
               <p>{catalogBlk.lead as string}</p>
@@ -268,7 +268,7 @@ export default async function HomePage() {
         {/* ─── Преимущества ─── */}
         <section className="section">
           <div className="container">
-            <div className="head">
+            <div className="head head--center">
               <span className="head__eyebrow">{advantages.eyebrow as string}</span>
               <h2>{advantages.title as string}</h2>
               <p>{advantages.lead as string}</p>
@@ -327,13 +327,13 @@ export default async function HomePage() {
 
         {/* ─── Доверие ─── */}
         <section className="section section--card">
-          <div className="container trust">
-            <div>
-              <div className="head">
-                <span className="head__eyebrow">{trust.eyebrow as string}</span>
-                <h2>{trust.title as string}</h2>
-                <p>{trust.lead as string}</p>
-              </div>
+          <div className="container">
+            <div className="head head--center">
+              <span className="head__eyebrow">{trust.eyebrow as string}</span>
+              <h2>{trust.title as string}</h2>
+              <p>{trust.lead as string}</p>
+            </div>
+            <div className="trust">
               {/* Оценка — живой бейдж Яндекс.Карт.
                   Свои цифры не выдумываем: виджет всегда показывает
                   актуальные данные карточек организации. */}
@@ -357,9 +357,8 @@ export default async function HomePage() {
                   <IconArrow className="rating__arrow" />
                 </a>
               </div>
-            </div>
 
-            <div className="reviews">
+              <div className="reviews">
               {reviews.slice(0, 2).map((r) => (
                 <article className="review" key={r.author + r.date}>
                   <div className="review__head">
@@ -410,6 +409,7 @@ export default async function HomePage() {
                   </a>
                 </article>
               ))}
+              </div>
             </div>
           </div>
         </section>
