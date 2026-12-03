@@ -885,6 +885,14 @@ body[data-scroll-lock="true"] { overflow: hidden; }
 /* ─── 15. Отзывы / доверие ─────────────────────────────────────────── */
 .trust { display: grid; gap: clamp(24px, 4vw, 56px); grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr); align-items: center; }
 @media (max-width: 900px) { .trust { grid-template-columns: 1fr; } }
+/* Главная: карточка рейтинга — во всю ширину первой строкой,
+   отзывы — второй строкой рядом и одинаковой высоты. */
+.home .trust { grid-template-columns: 1fr; gap: 14px; align-items: stretch; }
+.home .reviews { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+.home .reviews .review { height: 100%; }
+@media (max-width: 760px) {
+  .home .reviews { grid-template-columns: 1fr; }
+}
 .rating {
   display: flex; align-items: center; gap: 16px;
   padding: 22px; border-radius: var(--r-lg);

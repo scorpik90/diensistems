@@ -331,7 +331,6 @@ export default async function HomePage() {
             <div className="head head--center">
               <span className="head__eyebrow">{trust.eyebrow as string}</span>
               <h2>{trust.title as string}</h2>
-              <p>{trust.lead as string}</p>
             </div>
             <div className="trust">
               {/* Оценка — живой бейдж Яндекс.Карт.
