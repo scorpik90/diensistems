@@ -148,8 +148,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
   padding-inline: var(--gutter);
 }
 
-.section { padding-block: clamp(48px, 7vw, 88px); }
-.section--tight { padding-block: clamp(36px, 5vw, 60px); }
+/* Вертикальные отступы секций — компактные на всём сайте:
+   столько же, сколько было на главной, чтобы страницы не растягивались. */
+.section { padding-block: clamp(24px, 3.5vw, 44px); }
+.section--tight { padding-block: clamp(18px, 2.5vw, 30px); }
 .section--card { background: var(--card); }
 .section--dark { background: var(--ink-900); color: #cbd5e1; }
 .section--dark h2, .section--dark h3 { color: #fff; }
@@ -159,11 +161,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .card h2, .card h3, .card h4 { color: var(--ink-900); }
 .section--dark .head__eyebrow { color: var(--brand); }
 .section--dark .head__eyebrow::before, .section--dark .head__eyebrow::after { background: var(--brand); }
-/* Главная: секции компактнее — вертикальные отступы вдвое меньше
-   базовых, чтобы страница не растягивалась на лишние экраны. */
-.home .section { padding-block: clamp(24px, 3.5vw, 44px); }
-.home .section--tight { padding-block: clamp(18px, 2.5vw, 30px); }
-
 /* ─── 3. Кнопки ─────────────────────────────────────────────────────── */
 .btn {
   --btn-bg: var(--brand-600);
