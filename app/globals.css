@@ -152,6 +152,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
    столько же, сколько было на главной, чтобы страницы не растягивались. */
 .section { padding-block: clamp(24px, 3.5vw, 44px); }
 .section--tight { padding-block: clamp(18px, 2.5vw, 30px); }
+/* Шапка каталога: над фильтрами остаются только крошки — заголовки
+   скрыты, поэтому верхний отступ минимальный. */
+.section--catalog { padding-top: clamp(8px, 1.2vw, 14px); }
+.section--catalog .crumbs { margin-bottom: 4px; }
+/* Ярлык раздела «Каталог» над фильтрами: без больших отступов */
+.section--catalog .head--catalog { margin: 0 0 20px; max-width: none; }
+.section--catalog .head--catalog .head__eyebrow { margin-bottom: 0; }
 .section--card { background: var(--card); }
 .section--dark { background: var(--ink-900); color: #cbd5e1; }
 .section--dark h2, .section--dark h3 { color: #fff; }
@@ -1173,7 +1180,7 @@ textarea.form__control { resize: vertical; min-height: 88px; }
 .crumbs {
   list-style: none;
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-  padding: 18px 0 0; margin: 0;
+  padding: 0; margin: 0;
   font-size: .875rem; color: var(--slate-500);
 }
 .crumbs a { color: var(--slate-600); }
@@ -1862,11 +1869,17 @@ a.contact-card:hover .contact-card__value { color: var(--brand-700); }
   margin: 0; font-size: 1.0625rem; font-weight: 700; color: var(--ink-900);
 }
 
-/* Что входит в стоимость */
+/* Что входит в стоимость — на десктопе всегда три колонки */
 .answer__includes {
-  list-style: none; display: grid; gap: 10px;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  list-style: none; display: grid; gap: 10px 22px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 0 0 32px;
+}
+@media (max-width: 820px) {
+  .answer__includes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .answer__includes { grid-template-columns: 1fr; }
 }
 .answer__includes li {
   display: flex; align-items: flex-start; gap: 9px;
@@ -1908,6 +1921,13 @@ a.contact-card:hover .contact-card__value { color: var(--brand-700); }
 /* Ссылки меню вида «?range=mid#catalog» не должны прятать заголовок
    под липкой шапкой */
 .section__h2[id] { scroll-margin-top: 96px; }
+
+/* Заголовок каталога скрыт визуально, но остаётся якорем #catalog
+   и структурным заголовком для SEO и скринридеров. */
+.section__h2--sr {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
 
 /* FAQ на страницах каталогов использует тот же компонент и те же
    классы, что на главной, — свои стили здесь ломали бы его. */

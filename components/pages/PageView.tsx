@@ -139,7 +139,9 @@ export default async function PageView({
       <SiteHeader settings={settings} content={content} tokens={tokens} active={page.slug} />
 
       <main id="main">
-        <section className="section section--tight">
+        <section
+          className={`section section--tight${page.kind === 'catalog' ? ' section--catalog' : ''}`}
+        >
           <div className="container">
             <nav aria-label="Хлебные крошки">
               <ul className="crumbs">
@@ -149,24 +151,31 @@ export default async function PageView({
               </ul>
             </nav>
 
-            <div className="head">
-              <span className="head__eyebrow">{eyebrow}</span>
-              <h1
-                className={page.kind === 'catalog' ? 'sr-only' : undefined}
-                style={{ fontSize: 'clamp(1.75rem, 1.2rem + 2vw, 2.75rem)' }}
-              >
-                {page.title}
-              </h1>
-              {/* На страницах каталогов текст из legacy-описания повторял
-                  то, что уже сказано в блоке «краткий ответ» ниже,
-                  поэтому здесь он не выводится. */}
-              {page.excerpt && page.kind !== 'catalog' && <p>{page.excerpt}</p>}
-            </div>
+            {/* В каталоге заголовок раздела дублирует меню: H1 остаётся для
+                SEO и скринридеров, а визуально виден только ярлык раздела. */}
+            {page.kind === 'catalog' ? (
+              <>
+                <h1 className="sr-only" style={{ fontSize: 'clamp(1.75rem, 1.2rem + 2vw, 2.75rem)' }}>
+                  {page.title}
+                </h1>
+                <div className="head head--catalog">
+                  <span className="head__eyebrow">{eyebrow}</span>
+                </div>
+              </>
+            ) : (
+              <div className="head">
+                <span className="head__eyebrow">{eyebrow}</span>
+                <h1 style={{ fontSize: 'clamp(1.75rem, 1.2rem + 2vw, 2.75rem)' }}>
+                  {page.title}
+                </h1>
+                {page.excerpt && <p>{page.excerpt}</p>}
+              </div>
+            )}
 
             {/* ─── Каталог ─── */}
             {page.kind === 'catalog' && items.length > 0 && (
               <>
-                <h2 className="section__h2" id="catalog">
+                <h2 className="section__h2 section__h2--sr" id="catalog">
                   {b.h2Models}
                 </h2>
                 <CatalogGrid
