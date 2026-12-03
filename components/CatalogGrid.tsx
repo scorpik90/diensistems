@@ -21,7 +21,7 @@
  *
  * Подписи (бейджи, кнопки, пустое состояние) приходят из CMS.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { money, modelsLabel } from '@/lib/format';
 import MediaPlaceholder from '@/components/MediaPlaceholder';
@@ -36,7 +36,6 @@ import {
   pickSpecs,
   type CargoOption,
   type FilterAxis,
-  type FilterRange,
 } from '@/lib/filters';
 import type { CategoryId, Equipment } from '@/lib/types';
 
@@ -53,10 +52,10 @@ function readCatalogQuery(
   equipment: Equipment[],
   cargoOptions: CargoOption[]
 ): {
-  brand: string | null;
+  brand: string[];
   exact: number | null;
-  selected: Record<string, string | null>;
-  cargo: string | null;
+  selected: Record<string, string[]>;
+  cargo: string[];
 } {
   const rawExact = q.get('exact');
   const exactValue = rawExact != null ? Number(rawExact.replace(',', '.')) : null;
@@ -66,23 +65,25 @@ function readCatalogQuery(
     !!axes[0] &&
     equipment.some((e) => axes[0].value(e) === exactValue);
 
-  const selected: Record<string, string | null> = {};
+  const selected: Record<string, string[]> = {};
   for (const axis of axes) {
     /* Точный фильтр и диапазон по одной оси несовместимы: ссылка
        с ?exact= имеет приоритет. */
     if (hasExact && axis.id === axes[0]?.id) continue;
-    const value = q.get(axis.id);
+    /* Значений может быть несколько: ?range=small&range=mid */
+    const values = q
+      .getAll(axis.id)
+      .filter((value) => axis.ranges.some((r) => r.id === value));
     /* Невалидный параметр из старой ссылки игнорируем, а не показываем
        пустой каталог без подсвеченного фильтра. */
-    if (value && axis.ranges.some((r) => r.id === value)) selected[axis.id] = value;
+    if (values.length) selected[axis.id] = [...new Set(values)];
   }
 
-  const c = q.get('cargo');
   return {
-    brand: q.get('brand'),
+    brand: [...new Set(q.getAll('brand').filter(Boolean))],
     exact: hasExact ? exactValue : null,
     selected,
-    cargo: c && cargoOptions.some((o) => o.id === c) ? c : null,
+    cargo: [...new Set(q.getAll('cargo').filter((id) => cargoOptions.some((o) => o.id === id)))],
   };
 }
 
@@ -99,10 +100,6 @@ export interface CatalogLabels {
   filterBrand?: string;
   filterRangeAria?: string;
   allBrands?: string;
-  /** Кнопка свёрнутого блока фильтров */
-  filters?: string;
-  /** Подпись, когда фильтры не выбраны */
-  allParams?: string;
   emptyTitle?: string;
   emptyText?: string;
   reset?: string;
@@ -113,6 +110,137 @@ export interface CatalogLabels {
   cargoAll?: string;
   /** Подписи типов груза; id связывает подпись с логикой подбора */
   cargoOptions?: { id: string; label: string }[];
+}
+
+/** Стрелка у выпадающего списка фильтра */
+function SelectChevron() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <path
+        d="M4 6l4 4 4-4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Выпадающий список с множественным выбором (чекбоксы). */
+function FilterSelect({
+  label,
+  allLabel,
+  options,
+  selected,
+  onChange,
+  wide,
+  exactOption,
+  groupLabel,
+}: {
+  label: string;
+  allLabel: string;
+  options: { id: string; label: string }[];
+  selected: string[];
+  onChange: (next: string[]) => void;
+  /** «Тип груза» — длинные подписи, нужна ширина больше */
+  wide?: boolean;
+  /** Взаимоисключающий вариант: точное значение из меню (?exact=16) */
+  exactOption?: { label: string; checked: boolean; onToggle: (checked: boolean) => void };
+  /** Имя группы для скринридеров (из CMS) */
+  groupLabel?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+
+  /* Закрываем по клику вне списка и по Esc — как у обычного селекта. */
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: MouseEvent) => {
+      if (root.current && !root.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      button.current?.focus();
+    };
+    document.addEventListener('mousedown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const summary = (() => {
+    if (exactOption?.checked) return exactOption.label;
+    if (selected.length === 0) return allLabel;
+    return options
+      .filter((o) => selected.includes(o.id))
+      .map((o) => o.label)
+      .join(', ');
+  })();
+  const isActive = selected.length > 0 || !!exactOption?.checked;
+
+  return (
+    <div
+      className={`fselect${wide ? ' fselect--wide' : ''}${open ? ' fselect--open' : ''}`}
+      ref={root}
+    >
+      <span className="fselect__label">{label}</span>
+      <button
+        type="button"
+        ref={button}
+        className={`fselect__btn${isActive ? ' is-active' : ''}`}
+        aria-expanded={open}
+        aria-haspopup="true"
+        aria-label={`${label}: ${summary}`}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span className="fselect__value">{summary}</span>
+        <SelectChevron />
+      </button>
+      {open && (
+        <div className="fselect__panel" role="group" aria-label={groupLabel ?? label}>
+          <label className="fselect__option">
+            <input
+              type="checkbox"
+              checked={selected.length === 0 && !exactOption?.checked}
+              onChange={() => onChange([])}
+            />
+            <span>{allLabel}</span>
+          </label>
+          {exactOption && (
+            <label className="fselect__option">
+              <input
+                type="checkbox"
+                checked={exactOption.checked}
+                onChange={(e) => exactOption.onToggle(e.target.checked)}
+              />
+              <span>{exactOption.label}</span>
+            </label>
+          )}
+          {options.map((o) => (
+            <label className="fselect__option" key={o.id}>
+              <input
+                type="checkbox"
+                checked={selected.includes(o.id)}
+                onChange={(e) => {
+                  const next = new Set(selected);
+                  if (e.target.checked) next.add(o.id);
+                  else next.delete(o.id);
+                  onChange([...next]);
+                }}
+              />
+              <span>{o.label}</span>
+            </label>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function Card({ item, labels = {} }: { item: Equipment; labels?: CatalogLabels }) {
@@ -222,16 +350,15 @@ export default function CatalogGrid({
   /** Подписи из CMS */
   labels?: CatalogLabels;
 }) {
-  /* Выбранный диапазон по каждой оси: 'range', 'pressure', 'boom', 'board' */
-  const [selected, setSelected] = useState<Record<string, string | null>>({});
-  const [brand, setBrand] = useState<string | null>(null);
-  /* Выбранный тип груза — только у манипуляторов */
-  const [cargo, setCargo] = useState<string | null>(null);
+  /* Выбранные диапазоны по каждой оси: 'range', 'pressure', 'boom', 'board'.
+     Внутри оси выбор множественный — можно взять несколько диапазонов. */
+  const [selected, setSelected] = useState<Record<string, string[]>>({});
+  const [brand, setBrand] = useState<string[]>([]);
+  /* Выбранные типы груза — только у манипуляторов */
+  const [cargo, setCargo] = useState<string[]>([]);
   /* Точная мощность из третьего уровня меню: ?exact=9.
      Отдельно от диапазонов, чтобы не менять привычные чипы фильтра. */
   const [exact, setExact] = useState<number | null>(null);
-  /* Фильтры свёрнуты по умолчанию: в строке видно только выбранное. */
-  const [filtersOpen, setFiltersOpen] = useState(false);
 
   /* Оси фильтра — свои для каждой категории */
   const axes = useMemo(() => buildAxes(category, equipment), [category, equipment]);
@@ -287,21 +414,20 @@ export default function CatalogGrid({
   /* Держим адрес в актуальном состоянии, чтобы фильтром можно было
      поделиться и чтобы работала кнопка «назад» после перехода по ссылке. */
   const syncUrl = (
-    nextBrand: string | null,
-    nextSelected: Record<string, string | null>,
-    nextCargo: string | null,
+    nextBrand: string[],
+    nextSelected: Record<string, string[]>,
+    nextCargo: string[],
     nextExact: number | null
   ) => {
     const q = new URLSearchParams(window.location.search);
-    if (nextBrand) q.set('brand', nextBrand);
-    else q.delete('brand');
+    q.delete('brand');
+    for (const b of nextBrand) q.append('brand', b);
     for (const axis of axes) {
-      const value = nextSelected[axis.id];
-      if (value) q.set(axis.id, value);
-      else q.delete(axis.id);
+      q.delete(axis.id);
+      for (const value of nextSelected[axis.id] ?? []) q.append(axis.id, value);
     }
-    if (nextCargo) q.set('cargo', nextCargo);
-    else q.delete('cargo');
+    q.delete('cargo');
+    for (const c of nextCargo) q.append('cargo', c);
     if (nextExact != null) q.set('exact', String(nextExact));
     else q.delete('exact');
     const search = q.toString();
@@ -312,7 +438,7 @@ export default function CatalogGrid({
     );
   };
 
-  const chooseRange = (axisId: string, next: string | null) => {
+  const chooseRanges = (axisId: string, next: string[]) => {
     const updated = { ...selected, [axisId]: next };
     setSelected(updated);
     /* Выбор диапазона по основной оси снимает точный фильтр */
@@ -321,12 +447,12 @@ export default function CatalogGrid({
     syncUrl(brand, updated, cargo, keepExact);
   };
 
-  const chooseBrand = (next: string | null) => {
+  const chooseBrands = (next: string[]) => {
     setBrand(next);
     syncUrl(next, selected, cargo, exact);
   };
 
-  const chooseCargo = (next: string | null) => {
+  const chooseCargoes = (next: string[]) => {
     setCargo(next);
     syncUrl(brand, selected, next, exact);
   };
@@ -334,17 +460,17 @@ export default function CatalogGrid({
   const chooseExact = (next: number | null) => {
     setExact(next);
     const updated = { ...selected };
-    if (axes[0]) updated[axes[0].id] = null;
+    if (axes[0]) updated[axes[0].id] = [];
     setSelected(updated);
     syncUrl(brand, updated, cargo, next);
   };
 
   const resetFilters = () => {
-    setBrand(null);
+    setBrand([]);
     setSelected({});
-    setCargo(null);
+    setCargo([]);
     setExact(null);
-    syncUrl(null, {}, null, null);
+    syncUrl([], {}, [], null);
   };
 
   const brands = useMemo(() => {
@@ -353,36 +479,26 @@ export default function CatalogGrid({
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   }, [equipment]);
 
-  /* Выбранные фильтры — для свёрнутой строки: пользователь видит,
-     что именно сейчас отфильтровано, не раскрывая панель. */
-  const activeFilters: string[] = [];
-  for (const axis of axes) {
-    const value = selected[axis.id];
-    if (!value) continue;
-    const range = axis.ranges.find((r) => r.id === value);
-    if (range) activeFilters.push(`${axis.title}: ${range.label}`);
-  }
-  if (exact != null && axes[0]) {
-    activeFilters.push(`${axes[0].title}: ${exact} ${axes[0].unit}`);
-  }
-  if (cargo) {
-    const option = cargoOptions.find((o) => o.id === cargo);
-    if (option) activeFilters.push(`${labels.cargoTitle || 'Груз'}: ${option.label}`);
-  }
-  if (brand) {
-    activeFilters.push(`${labels.filterBrand || 'Бренд'}: ${brand}`);
-  }
+  /* Есть ли активные условия — от этого зависит кнопка сброса. */
+  const hasFilters =
+    brand.length > 0 ||
+    exact != null ||
+    cargo.length > 0 ||
+    Object.values(selected).some((values) => values.length > 0);
 
   /* Если выбранный диапазон исчез (сменилась категория) — сбрасываем */
   useEffect(() => {
     setSelected((prev) => {
       let changed = false;
       const next = { ...prev };
-      for (const [axisId, value] of Object.entries(prev)) {
-        if (!value) continue;
+      for (const [axisId, values] of Object.entries(prev)) {
+        if (!values.length) continue;
         const axis = axes.find((a) => a.id === axisId);
-        if (!axis || !axis.ranges.some((r) => r.id === value)) {
-          next[axisId] = null;
+        const kept = axis
+          ? values.filter((value) => axis.ranges.some((r) => r.id === value))
+          : [];
+        if (kept.length !== values.length) {
+          next[axisId] = kept;
           changed = true;
         }
       }
@@ -392,9 +508,10 @@ export default function CatalogGrid({
 
   /* Если выбранный тип груза пропал (сменилась категория) — сбрасываем */
   useEffect(() => {
-    setCargo((prev) =>
-      prev && !cargoOptions.some((o) => o.id === prev) ? null : prev
-    );
+    setCargo((prev) => {
+      const kept = prev.filter((id) => cargoOptions.some((o) => o.id === id));
+      return kept.length === prev.length ? prev : kept;
+    });
   }, [cargoOptions]);
 
   /* Если точного значения больше нет в каталоге — снимаем фильтр */
@@ -409,17 +526,17 @@ export default function CatalogGrid({
 
   const shown = useMemo(() => {
     let list = sortByPriority(equipment);
-    if (brand) list = list.filter((e) => e.brand === brand);
+    if (brand.length > 0) list = list.filter((e) => e.brand != null && brand.includes(e.brand));
 
     /* Условия по разным осям складываются: производительность И давление,
-       грузоподъёмность И вылет стрелы И борт. */
+       грузоподъёмность И вылет стрелы И борт. Внутри оси значения
+       объединяются по «ИЛИ»: выбрано несколько диапазонов — подходит любой. */
     for (const axis of axes) {
-      const value = selected[axis.id];
-      if (!value) continue;
-      const range: FilterRange | null =
-        axis.ranges.find((r) => r.id === value) ?? null;
-      if (!range) continue;
-      list = list.filter((e) => inRange(axis.value(e), range));
+      const values = selected[axis.id] ?? [];
+      if (values.length === 0) continue;
+      const ranges = axis.ranges.filter((r) => values.includes(r.id));
+      if (ranges.length === 0) continue;
+      list = list.filter((e) => ranges.some((r) => inRange(axis.value(e), r)));
     }
 
     /* Точная мощность/производительность из третьего уровня меню */
@@ -428,10 +545,10 @@ export default function CatalogGrid({
     }
 
     /* Тип груза — отдельное условие: позиция должна уметь перевезти
-       именно этот груз по грузоподъёмности и длине борта. */
-    if (cargo) {
-      const option = cargoOptions.find((o) => o.id === cargo);
-      if (option) list = list.filter(option.match);
+       хотя бы один из выбранных грузов. */
+    if (cargo.length > 0) {
+      const options = cargoOptions.filter((o) => cargo.includes(o.id));
+      if (options.length > 0) list = list.filter((e) => options.some((o) => o.match(e)));
     }
 
     return limit ? list.slice(0, limit) : list;
@@ -443,166 +560,70 @@ export default function CatalogGrid({
   return (
     <>
       {showFilters && (
-        <div className={`filterbar${filtersOpen ? ' filterbar--open' : ''}`}>
-          <div className="filterbar__bar">
-            <button
-              type="button"
-              className="filterbar__toggle"
-              aria-expanded={filtersOpen}
-              aria-controls="catalog-filters"
-              onClick={() => setFiltersOpen((v) => !v)}
-            >
-              {labels.filters || 'Фильтры'}
-              {activeFilters.length > 0 && (
-                <span className="filterbar__badge">{activeFilters.length}</span>
-              )}
-              <svg
-                className="filterbar__chev"
-                viewBox="0 0 16 16"
-                width="14"
-                height="14"
-                aria-hidden="true"
-              >
-                <path
-                  d="M4 6l4 4 4-4"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-            <div className="filterbar__active">
-              {activeFilters.length === 0 ? (
-                <span className="filterbar__active-empty">
-                  {labels.allParams || 'Все параметры'}
-                </span>
-              ) : (
-                activeFilters.map((f) => (
-                  <span className="filterbar__active-item" key={f}>
-                    {f}
-                  </span>
-                ))
-              )}
-            </div>
-            <p className="filterbar__count">{modelsLabel(shown.length)}</p>
-          </div>
-          <div className="filterbar__panel" id="catalog-filters" hidden={!filtersOpen}>
-          {axes
-            .filter((axis) => axis.ranges.length > 0)
-            .map((axis) => (
-              <div
-                className="filterbar__group"
-                key={axis.id}
-                role="group"
-                aria-label={rangeAria(axis.title)}
-              >
-                <span className="filterbar__label" aria-hidden="true">
-                  {axis.title}
-                </span>
-                <div className="filterbar__chips">
-                  <button
-                    type="button"
-                    className="chip"
-                    aria-pressed={!selected[axis.id] && !(exact != null && axis.id === axes[0]?.id)}
-                    onClick={() => chooseRange(axis.id, null)}
-                  >
-                    {axis.allLabel}
-                  </button>
-                  {exact != null && axis.id === axes[0]?.id && (
-                    <button
-                      type="button"
-                      className="chip"
-                      aria-pressed={true}
-                      title="Сбросить точный фильтр"
-                      onClick={() => chooseExact(null)}
-                    >
-                      {String(exact).replace('.', ',')} {axis.unit}
-                    </button>
-                  )}
-                  {axis.ranges.map((r) => (
-                    <button
-                      key={r.id}
-                      type="button"
-                      className="chip"
-                      aria-pressed={selected[axis.id] === r.id}
-                      onClick={() =>
-                        chooseRange(axis.id, selected[axis.id] === r.id ? null : r.id)
-                      }
-                    >
-                      {r.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
+        <div className="filterbar">
+          <div className="filterbar__panel" id="catalog-filters">
+            {/* Компактные выпадающие списки: каждая ось — одной строкой,
+                панель не растягивается по высоте. */}
+            {axes
+              .filter((axis) => axis.ranges.length > 0)
+              .map((axis) => {
+                const isMain = axis.id === axes[0]?.id;
+                return (
+                  <FilterSelect
+                    key={axis.id}
+                    label={axis.title}
+                    groupLabel={rangeAria(axis.title)}
+                    allLabel={axis.allLabel}
+                    options={axis.ranges.map((r) => ({ id: r.id, label: r.label }))}
+                    selected={selected[axis.id] ?? []}
+                    onChange={(next) => chooseRanges(axis.id, next)}
+                    exactOption={
+                      isMain && exact != null
+                        ? {
+                            label: `${String(exact).replace('.', ',')} ${axis.unit}`,
+                            checked: true,
+                            onToggle: () => chooseExact(null),
+                          }
+                        : undefined
+                    }
+                  />
+                );
+              })}
 
-          {cargoOptions.length > 0 && (
-            <div
-              className="filterbar__group"
-              role="group"
-              aria-label={labels.cargoTitle || 'Тип груза'}
-            >
-              <span className="filterbar__label" aria-hidden="true">
-                {labels.cargoTitle || 'Тип груза'}
-              </span>
-              <div className="filterbar__chips">
+            {cargoOptions.length > 0 && (
+              <FilterSelect
+                label={labels.cargoTitle || 'Тип груза'}
+                allLabel={labels.cargoAll || 'Любой груз'}
+                options={cargoOptions.map((o) => ({ id: o.id, label: o.label }))}
+                selected={cargo}
+                onChange={chooseCargoes}
+                wide
+              />
+            )}
+
+            {brands.length > 0 && (
+              <FilterSelect
+                label={labels.filterBrand || 'Бренд'}
+                groupLabel={labels.filterBrandAria || 'Фильтр по бренду'}
+                allLabel={labels.allBrands || 'Все бренды'}
+                options={brands.map(([b, n]) => ({ id: b, label: `${b} (${n})` }))}
+                selected={brand}
+                onChange={chooseBrands}
+              />
+            )}
+
+            <div className="filterbar__meta">
+              {hasFilters && (
                 <button
                   type="button"
-                  className="chip"
-                  aria-pressed={!cargo}
-                  onClick={() => chooseCargo(null)}
+                  className="filterbar__reset"
+                  onClick={resetFilters}
                 >
-                  {labels.cargoAll || 'Любой груз'}
+                  {labels.reset || 'Сбросить фильтры'}
                 </button>
-                {cargoOptions.map((o) => (
-                  <button
-                    key={o.id}
-                    type="button"
-                    className="chip"
-                    aria-pressed={cargo === o.id}
-                    onClick={() => chooseCargo(cargo === o.id ? null : o.id)}
-                  >
-                    {o.label}
-                  </button>
-                ))}
-              </div>
+              )}
+              <p className="filterbar__count">{modelsLabel(shown.length)}</p>
             </div>
-          )}
-
-          {brands.length > 0 && (
-            <div
-              className="filterbar__group"
-              role="group"
-              aria-label={labels.filterBrandAria || 'Фильтр по бренду'}
-            >
-              <span className="filterbar__label" aria-hidden="true">
-                {labels.filterBrand || 'Бренд'}
-              </span>
-              <div className="filterbar__chips">
-                <button
-                  type="button"
-                  className="chip"
-                  aria-pressed={brand === null}
-                  onClick={() => chooseBrand(null)}
-                >
-                  {labels.allBrands || 'Все бренды'}
-                </button>
-                {brands.map(([b, n]) => (
-                  <button
-                    key={b}
-                    type="button"
-                    className="chip"
-                    aria-pressed={brand === b}
-                    onClick={() => chooseBrand(brand === b ? null : b)}
-                  >
-                    {b} <span className="chip__count">{n}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
           </div>
         </div>
       )}

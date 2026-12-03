@@ -23,6 +23,8 @@ export type Tokens = Record<string, string | number>;
  */
 const CLIENT_TOKENS = new Set([
   'headroom', 'model', 'kW', 'kw', 'days', 'price', 'brand', 'brandCount', 'itemWord',
+  /* {title} подставляют компоненты каталога: alt карточки и aria фильтра */
+  'title',
 ]);
 
 /**

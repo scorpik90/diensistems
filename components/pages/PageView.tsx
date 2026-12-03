@@ -179,8 +179,6 @@ export default async function PageView({
                     btnMore: card.btnMore as string,
                     filterBrandAria: card.filterBrandAria as string,
                     filterBrand: card.filterBrand as string,
-                    filters: card.filters as string,
-                    allParams: card.allParams as string,
                     filterRangeAria: card.filterRangeAria as string,
                     allBrands: card.allBrands as string,
                     emptyTitle: card.emptyTitle as string,

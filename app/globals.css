@@ -683,64 +683,86 @@ body[data-scroll-lock="true"] { overflow: hidden; }
 .head p { color: var(--slate-600); font-size: 1.0625rem; margin-top: 12px; }
 
 /* ─── 10. Каталог ───────────────────────────────────────────────────── */
-/* Свёрнутый фильтр: одна строка с активными условиями и кнопкой.
-   Панель с чипами раскрывается по клику — на манипуляторах
-   пять групп иначе занимали почти 300px по высоте. */
+/* Фильтры каталога: компактные выпадающие списки по осям (каждая
+   занимает одну строку), счётчик моделей и сброс всех условий. */
 .filterbar { margin-bottom: 20px; }
-.filterbar__bar {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px;
-}
-.filterbar__toggle {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 8px 14px; border-radius: var(--r-pill);
-  border: 1px solid var(--slate-300); background: #fff;
-  font-size: .875rem; font-weight: 600; color: var(--ink-900);
-  cursor: pointer; transition: border-color var(--dur) var(--ease);
-}
-.filterbar__toggle:hover { border-color: var(--slate-400); }
-.filterbar__badge {
-  min-width: 20px; height: 20px; padding: 0 6px;
-  display: grid; place-items: center;
-  border-radius: var(--r-pill);
-  background: var(--brand-100); color: var(--brand-700);
-  font-size: .75rem; font-weight: 700;
-}
-.filterbar__chev {
-  color: var(--slate-500);
-  transition: transform var(--dur) var(--ease);
-}
-.filterbar--open .filterbar__chev { transform: rotate(180deg); }
-.filterbar__active { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.filterbar__active-item {
-  padding: 4px 9px; border-radius: var(--r-pill);
-  background: var(--slate-100); color: var(--slate-600);
-  font-size: .75rem; font-weight: 600;
-}
-.filterbar__active-empty { font-size: .8125rem; color: var(--slate-500); }
 .filterbar__panel {
-  display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: flex-start;
-  margin-top: 10px; padding-top: 12px;
-  border-top: 1px solid var(--slate-200);
+  display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end;
 }
-.filterbar__panel[hidden] { display: none; }
-.filterbar__group { display: flex; flex-direction: column; gap: 7px; }
-.filterbar__label {
+.fselect {
+  position: relative;
+  display: flex; flex-direction: column; gap: 4px;
+  flex: 1 1 150px; max-width: 220px; min-width: 0;
+}
+/* «Тип груза» — самые длинные подписи, ему нужна ширина больше */
+.fselect--wide { flex: 2 1 200px; max-width: 280px; }
+@media (max-width: 560px) {
+  .fselect, .fselect--wide { flex: 1 1 100%; max-width: none; }
+}
+/* Открытый список не должен уходить под карточки каталога */
+.fselect--open { z-index: 40; }
+.fselect__label {
   font-size: .6875rem; font-weight: 700; letter-spacing: .08em;
   text-transform: uppercase; color: var(--slate-500);
+  line-height: 1.2;
 }
-.filterbar__chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip {
-  padding: 9px 15px; border-radius: var(--r-pill);
-  border: 1px solid var(--slate-300); background: #fff;
-  font-size: .875rem; font-weight: 600; color: var(--slate-600);
-  cursor: pointer; transition: all var(--dur) var(--ease);
+.fselect__btn {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; padding: 7px 12px;
+  border: 1px solid var(--slate-300); border-radius: var(--r-sm);
+  background: #fff; color: var(--ink-900);
+  font-family: inherit; font-size: .875rem; font-weight: 600;
+  line-height: 1.35; text-align: left; cursor: pointer;
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
 }
-.chip:hover { border-color: var(--slate-400); color: var(--ink-900); }
-.chip[aria-pressed="true"] {
-  background: var(--ink-900); border-color: var(--ink-900); color: #fff;
+.fselect__btn:hover { border-color: var(--slate-400); }
+.fselect__btn.is-active {
+  border-color: var(--brand);
+  background: var(--brand-050);
+  color: var(--brand-700);
 }
+.fselect__btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.fselect__btn svg {
+  flex: none; color: var(--slate-500);
+  transition: transform var(--dur) var(--ease);
+}
+.fselect--open .fselect__btn svg { transform: rotate(180deg); }
+.fselect__value {
+  flex: 1 1 auto; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.fselect__panel {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0;
+  padding: 6px; background: #fff;
+  border: 1px solid var(--slate-200); border-radius: var(--r);
+  box-shadow: var(--sh-3);
+  max-height: 280px; overflow: auto; z-index: 40;
+}
+.fselect__option {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 7px 9px; border-radius: var(--r-sm);
+  font-size: .8125rem; font-weight: 500; color: var(--ink-800);
+  cursor: pointer;
+}
+.fselect__option:hover { background: var(--slate-100); }
+.fselect__option input {
+  width: 15px; height: 15px; margin: 2px 0 0; flex: none;
+  accent-color: var(--brand-600); cursor: pointer;
+}
+.fselect__option span { min-width: 0; }
+.filterbar__meta {
+  display: flex; align-items: center; gap: 14px;
+  margin-left: auto; align-self: flex-end; min-height: 35px;
+}
+.filterbar__reset {
+  padding: 0; border: 0; background: none; cursor: pointer;
+  font-family: inherit; font-size: .8125rem; font-weight: 600;
+  color: var(--brand-700); text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.filterbar__reset:hover { color: var(--ink-900); }
 .filterbar__count {
-  margin-left: auto; font-size: .875rem;
+  margin: 0; font-size: .875rem;
   color: var(--slate-500); white-space: nowrap;
 }
 
@@ -1665,22 +1687,6 @@ a.contact-card:hover .contact-card__value { color: var(--brand-700); }
   background: var(--ink-900);
   color: #fff;
   border-color: transparent;
-}
-
-/* Счётчик в чипе фильтра */
-.chip__count {
-  display: inline-block;
-  margin-left: 5px;
-  padding: 0 5px;
-  border-radius: 6px;
-  background: var(--slate-100);
-  color: var(--slate-500);
-  font-size: .75rem;
-  font-weight: 700;
-}
-.chip[aria-pressed="true"] .chip__count {
-  background: rgba(255,255,255,.16);
-  color: #fff;
 }
 
 /* Блок рейтинга: живой бейдж Яндекс.Карт + ссылка на все отзывы.
