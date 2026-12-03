@@ -252,8 +252,10 @@ export default async function HomePage() {
             <div className="steps">
               {steps.map((s, i) => (
                 <article className="step" key={s.title}>
-                  <div className="step__num">{i + 1}</div>
-                  <h3>{s.title}</h3>
+                  <div className="step__head">
+                    <div className="step__num">{i + 1}</div>
+                    <h3>{s.title}</h3>
+                  </div>
                   <p>{s.text}</p>
                   <span className="step__time">
                     <IconClock />
