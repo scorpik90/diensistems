@@ -285,6 +285,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
   box-shadow: var(--sh-3);
   animation: drop-in .16s var(--ease);
 }
+/* Невидимый мостик над зазором между ссылкой и меню: курсор,
+   который идёт к списку медленно, не выходит за пределы пункта
+   и выпадашка не закрывается на полпути. */
+.nav__drop::before {
+  content: ''; position: absolute;
+  left: 0; right: 0; top: -12px; height: 12px;
+}
 @keyframes drop-in {
   from { opacity: 0; transform: translateY(-6px); }
   to { opacity: 1; transform: translateY(0); }
@@ -337,6 +344,19 @@ button, input, select, textarea { font: inherit; color: inherit; }
   background: var(--card);
   border: 1px solid var(--slate-200); border-radius: var(--r-lg);
   box-shadow: var(--sh-3);
+}
+/* Мостик через горизонтальный зазор между пунктом второго уровня
+   и боковым списком третьего уровня. Без него :hover срабатывает
+   только на сам пункт, и при медленном движении курсора список
+   успевает исчезнуть. */
+.nav__drop-item--sub::after {
+  content: ''; position: absolute;
+  top: 0; bottom: 0; right: -8px; width: 8px;
+}
+/* У колонок правее первой третий уровень открывается влево —
+   мостик тоже переносим на левую сторону. */
+.nav__drop-col:nth-child(n+2) .nav__drop-item--sub::after {
+  right: auto; left: -8px;
 }
 .nav__drop-item--sub:hover > .nav__sub,
 .nav__drop-item--sub:focus-within > .nav__sub { display: block; }

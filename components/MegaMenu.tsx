@@ -130,10 +130,11 @@ export default function MegaMenu({
     setOpen(true);
   };
 
-  /* Небольшая задержка: чтобы курсор успел доехать до выпадашки */
+  /* Задержка на закрытие: даже если курсор на секунду вышел за
+     пределы пункта, меню не захлопывается мгновенно. */
   const hide = () => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
-    closeTimer.current = setTimeout(() => setOpen(false), 120);
+    closeTimer.current = setTimeout(() => setOpen(false), 220);
   };
 
   return (
