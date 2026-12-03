@@ -63,12 +63,10 @@
     { "group": "footer-company", "label": "Прайс-лист", "href": "/tsenyinaarendu", "note": "", "order": 1 },
     { "group": "footer-company", "label": "Наши объекты", "href": "/nashiobekty", "note": "", "order": 2 },
     { "group": "footer-company", "label": "Доставка", "href": "/dostavka", "note": "", "order": 3 },
-    { "group": "footer-company", "label": "Полезные статьи", "href": "/poleznoe", "note": "", "order": 4 },
-    { "group": "footer-company", "label": "Контакты", "href": "/contacts", "note": "", "order": 5 },
-    { "group": "footer-company", "label": "Вопросы и ответы", "href": "/#faq", "note": "", "order": 6 },
-    { "group": "footer-company", "label": "Документы", "href": "/dokumenty", "note": "", "order": 7 },
-    { "group": "footer-company", "label": "Техническое обслуживание", "href": "/tekhnicheskoe-obsluzhivanie", "note": "", "order": 8 },
-    { "group": "footer-company", "label": "Гарантии", "href": "/garantii", "note": "", "order": 9 }
+    { "group": "footer-company", "label": "Контакты", "href": "/contacts", "note": "", "order": 4 },
+    { "group": "footer-company", "label": "Документы", "href": "/dokumenty", "note": "", "order": 5 },
+    { "group": "footer-company", "label": "Техническое обслуживание", "href": "/tekhnicheskoe-obsluzhivanie", "note": "", "order": 6 },
+    { "group": "footer-company", "label": "Гарантии", "href": "/garantii", "note": "", "order": 7 }
   ],
 
   "blocks": [
