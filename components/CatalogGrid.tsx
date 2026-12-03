@@ -99,6 +99,10 @@ export interface CatalogLabels {
   filterBrand?: string;
   filterRangeAria?: string;
   allBrands?: string;
+  /** Кнопка свёрнутого блока фильтров */
+  filters?: string;
+  /** Подпись, когда фильтры не выбраны */
+  allParams?: string;
   emptyTitle?: string;
   emptyText?: string;
   reset?: string;
@@ -226,6 +230,8 @@ export default function CatalogGrid({
   /* Точная мощность из третьего уровня меню: ?exact=9.
      Отдельно от диапазонов, чтобы не менять привычные чипы фильтра. */
   const [exact, setExact] = useState<number | null>(null);
+  /* Фильтры свёрнуты по умолчанию: в строке видно только выбранное. */
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   /* Оси фильтра — свои для каждой категории */
   const axes = useMemo(() => buildAxes(category, equipment), [category, equipment]);
@@ -347,6 +353,26 @@ export default function CatalogGrid({
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   }, [equipment]);
 
+  /* Выбранные фильтры — для свёрнутой строки: пользователь видит,
+     что именно сейчас отфильтровано, не раскрывая панель. */
+  const activeFilters: string[] = [];
+  for (const axis of axes) {
+    const value = selected[axis.id];
+    if (!value) continue;
+    const range = axis.ranges.find((r) => r.id === value);
+    if (range) activeFilters.push(`${axis.title}: ${range.label}`);
+  }
+  if (exact != null && axes[0]) {
+    activeFilters.push(`${axes[0].title}: ${exact} ${axes[0].unit}`);
+  }
+  if (cargo) {
+    const option = cargoOptions.find((o) => o.id === cargo);
+    if (option) activeFilters.push(`${labels.cargoTitle || 'Груз'}: ${option.label}`);
+  }
+  if (brand) {
+    activeFilters.push(`${labels.filterBrand || 'Бренд'}: ${brand}`);
+  }
+
   /* Если выбранный диапазон исчез (сменилась категория) — сбрасываем */
   useEffect(() => {
     setSelected((prev) => {
@@ -417,7 +443,52 @@ export default function CatalogGrid({
   return (
     <>
       {showFilters && (
-        <div className="filterbar">
+        <div className={`filterbar${filtersOpen ? ' filterbar--open' : ''}`}>
+          <div className="filterbar__bar">
+            <button
+              type="button"
+              className="filterbar__toggle"
+              aria-expanded={filtersOpen}
+              aria-controls="catalog-filters"
+              onClick={() => setFiltersOpen((v) => !v)}
+            >
+              {labels.filters || 'Фильтры'}
+              {activeFilters.length > 0 && (
+                <span className="filterbar__badge">{activeFilters.length}</span>
+              )}
+              <svg
+                className="filterbar__chev"
+                viewBox="0 0 16 16"
+                width="14"
+                height="14"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4 6l4 4 4-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+            <div className="filterbar__active">
+              {activeFilters.length === 0 ? (
+                <span className="filterbar__active-empty">
+                  {labels.allParams || 'Все параметры'}
+                </span>
+              ) : (
+                activeFilters.map((f) => (
+                  <span className="filterbar__active-item" key={f}>
+                    {f}
+                  </span>
+                ))
+              )}
+            </div>
+            <p className="filterbar__count">{modelsLabel(shown.length)}</p>
+          </div>
+          <div className="filterbar__panel" id="catalog-filters" hidden={!filtersOpen}>
           {axes
             .filter((axis) => axis.ranges.length > 0)
             .map((axis) => (
@@ -532,8 +603,7 @@ export default function CatalogGrid({
               </div>
             </div>
           )}
-
-          <p className="filterbar__count">{modelsLabel(shown.length)}</p>
+          </div>
         </div>
       )}
 

@@ -683,10 +683,46 @@ body[data-scroll-lock="true"] { overflow: hidden; }
 .head p { color: var(--slate-600); font-size: 1.0625rem; margin-top: 12px; }
 
 /* ─── 10. Каталог ───────────────────────────────────────────────────── */
-.filterbar {
-  display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-start;
-  margin-bottom: 26px;
+/* Свёрнутый фильтр: одна строка с активными условиями и кнопкой.
+   Панель с чипами раскрывается по клику — на манипуляторах
+   пять групп иначе занимали почти 300px по высоте. */
+.filterbar { margin-bottom: 20px; }
+.filterbar__bar {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px;
 }
+.filterbar__toggle {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 14px; border-radius: var(--r-pill);
+  border: 1px solid var(--slate-300); background: #fff;
+  font-size: .875rem; font-weight: 600; color: var(--ink-900);
+  cursor: pointer; transition: border-color var(--dur) var(--ease);
+}
+.filterbar__toggle:hover { border-color: var(--slate-400); }
+.filterbar__badge {
+  min-width: 20px; height: 20px; padding: 0 6px;
+  display: grid; place-items: center;
+  border-radius: var(--r-pill);
+  background: var(--brand-100); color: var(--brand-700);
+  font-size: .75rem; font-weight: 700;
+}
+.filterbar__chev {
+  color: var(--slate-500);
+  transition: transform var(--dur) var(--ease);
+}
+.filterbar--open .filterbar__chev { transform: rotate(180deg); }
+.filterbar__active { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.filterbar__active-item {
+  padding: 4px 9px; border-radius: var(--r-pill);
+  background: var(--slate-100); color: var(--slate-600);
+  font-size: .75rem; font-weight: 600;
+}
+.filterbar__active-empty { font-size: .8125rem; color: var(--slate-500); }
+.filterbar__panel {
+  display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: flex-start;
+  margin-top: 10px; padding-top: 12px;
+  border-top: 1px solid var(--slate-200);
+}
+.filterbar__panel[hidden] { display: none; }
 .filterbar__group { display: flex; flex-direction: column; gap: 7px; }
 .filterbar__label {
   font-size: .6875rem; font-weight: 700; letter-spacing: .08em;
@@ -704,8 +740,8 @@ body[data-scroll-lock="true"] { overflow: hidden; }
   background: var(--ink-900); border-color: var(--ink-900); color: #fff;
 }
 .filterbar__count {
-  margin-left: auto; align-self: flex-end; font-size: .875rem;
-  color: var(--slate-500);
+  margin-left: auto; font-size: .875rem;
+  color: var(--slate-500); white-space: nowrap;
 }
 
 .cards {

@@ -151,7 +151,12 @@ export default async function PageView({
 
             <div className="head">
               <span className="head__eyebrow">{eyebrow}</span>
-              <h1 style={{ fontSize: 'clamp(1.75rem, 1.2rem + 2vw, 2.75rem)' }}>{page.title}</h1>
+              <h1
+                className={page.kind === 'catalog' ? 'sr-only' : undefined}
+                style={{ fontSize: 'clamp(1.75rem, 1.2rem + 2vw, 2.75rem)' }}
+              >
+                {page.title}
+              </h1>
               {/* На страницах каталогов текст из legacy-описания повторял
                   то, что уже сказано в блоке «краткий ответ» ниже,
                   поэтому здесь он не выводится. */}
@@ -161,24 +166,6 @@ export default async function PageView({
             {/* ─── Каталог ─── */}
             {page.kind === 'catalog' && items.length > 0 && (
               <>
-                {/* Краткий ответ + факты.
-                    Первыми словами страницы — прямой ответ и конкретные
-                    цифры: так выглядит цитирование в генеративной выдаче
-                    (ЯндексGPT, Алиса, ChatGPT, Perplexity). */}
-                {cat && (
-                  <div className="answer">
-                    <p className="answer__text">{cat.answer}</p>
-                    <dl className="answer__facts">
-                      {cat.facts.map((f) => (
-                        <div key={f.label}>
-                          <dt>{f.label}</dt>
-                          <dd>{f.value}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </div>
-                )}
-
                 <h2 className="section__h2" id="catalog">
                   {b.h2Models}
                 </h2>
@@ -192,6 +179,8 @@ export default async function PageView({
                     btnMore: card.btnMore as string,
                     filterBrandAria: card.filterBrandAria as string,
                     filterBrand: card.filterBrand as string,
+                    filters: card.filters as string,
+                    allParams: card.allParams as string,
                     filterRangeAria: card.filterRangeAria as string,
                     allBrands: card.allBrands as string,
                     emptyTitle: card.emptyTitle as string,
